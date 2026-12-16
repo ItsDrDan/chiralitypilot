@@ -978,8 +978,8 @@ const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 function video(){const v=VIDEO_FOR[vidKey()];const src=v?`https://www.youtube.com/embed/${v[0]}?start=${v[1]}&rel=0`:`https://www.youtube.com/embed/videoseries?list=${PLAYLIST}&rel=0`;
  $('vidCard').innerHTML=v?`<small>🎯 Matched to this challenge</small><b>${esc(v[2])}</b><div class="tip">Starts at ${mmss(v[1])}</div>`:'<small>📺 Course playlist</small>';
  $('player').dataset.want=src;if($('videoPanel').open&&$('player').src!==src)$('player').src=src}
-function openVideo(){$('videoPanel').open=true;$('player').src=$('player').dataset.want;if(window.ddView)ddView.reveal($('videoPanel'),{block:'start'})}
-$('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').src)$('player').src=$('player').dataset.want});
+function openVideo(){$('videoPanel').open=true;if($('player').dataset.want)$('player').src=$('player').dataset.want;if(window.ddView)ddView.reveal($('videoPanel'),{block:'start'})}
+$('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('player').getAttribute('src')&&$('player').dataset.want)$('player').src=$('player').dataset.want});
 /* ---------- wiring ---------- */
 $('hintBtn').onclick=()=>{hint();if(window.ddView)ddView.reveal($('hintBox'),{keep:$('task')})};$('showBtn').onclick=showAnswer;$('nextBottom').onclick=nextCh;$('backBtn').onclick=()=>{showMap();goTop()};
 $('sndBtn').onclick=()=>{SND=!SND;ui.snd=SND;saveUI();$('sndBtn').setAttribute('aria-pressed',SND);$('sndBtn').textContent=SND?'🔊 Sound':'🔇 Sound off';if(SND)sfx('ding')};$('sndBtn').setAttribute('aria-pressed',SND);if(!SND)$('sndBtn').textContent='🔇 Sound off';
@@ -990,6 +990,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(e.key==='Enter'&&!/^(BUTTON|SUMMARY|A)$/.test(t)&&!$('nextBottom').classList.contains('hidden')){e.preventDefault();nextCh()}});
 addEventListener('DOMContentLoaded',()=>{if(window.ddMethod&&ddMethod.add)try{ddMethod.add(CARDS)}catch(e){}});
 stageInit();buildModes();buildCourses();buildRef();renderJ();
+video();
 /* deep links: ?mode=&level=N, or ?mol=<id>&task=tag|dock|rs for one molecule */
 (function(){const mid=params.get('mol'),task=params.get('task')||'tag',lv=+params.get('level');
  if(mid&&MOL[mid]){const k=task==='dock'&&M_(mid).dl?'dock':task==='rs'&&beyond()?'rs':'tag';S.def={id:'one',t:showName(mid)};S.list=[parseCh(k+':'+mid)];S.lvIndex=0;begin();return}
