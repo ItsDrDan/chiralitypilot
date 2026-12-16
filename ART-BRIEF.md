@@ -1,6 +1,6 @@
 # Chirality Pilot!: art brief
 
-**Status (2026-12-16):** made with ChatGPT and wired in v1.1: logo, ship, 4 backgrounds, 20 mission tiles, 11 badges (+ a spare locked badge, not used), share.jpg. Not made: the optional guide character (section 6) and a mirrored ship.
+**Status (2026-12-16):** all made with ChatGPT. v1.1: logo, ship, 4 backgrounds, 20 mission tiles, 11 badges (+ a spare locked badge, not used), share.jpg. v1.2: Nav the guide robot (nav, nav-cheer, nav-hmm), the Polar Lights tile, a polarimeter background (bg-light), Light Bender and Comeback badges. The mirrored ship is the ship sprite flipped in code (a true mirror image), drawn at the Mirror Gate.
 
 All art must be original. The ship and world are our own design: not based on any commercial flying or space game, and no look-alike ships, logos or characters.
 

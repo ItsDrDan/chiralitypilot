@@ -9,12 +9,13 @@
    7. every lesson and mission: molecules exist; docks have a D/L carbon; gate relations match the hand-written table;
       CHEM 3B levels never ask for R/S or meso (only the Beyond 3B levels do)
    8. the line-up fit turns a molecule back onto itself
+   9. polarimeter questions: each answer kind matches the molecules (no chiral carbon, enantiomers, diastereomers, racemic pair)
    Exit code 1 on any failure. */
 const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+const K = new Function(core + '\nreturn {POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -77,7 +78,7 @@ const used = new Set();
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
     if (!K.MOL[c.a] || (c.b && !K.MOL[c.b])){ bad(`${t}: ${s} unknown molecule`); continue; }
     used.add(c.a); if (c.b) used.add(c.b);
     if (c.k === 'rs' && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
@@ -94,6 +95,20 @@ console.log('8. Line-up fit');
 { const M = K.mol('glcD'), a = .7, R = [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]], PB = M.P.map(p => K.matVec(R, p)), idx = M.P.map((p, i) => i);
   const F = K.fitRotation(M.P, PB, idx), err = Math.max(...idx.map(i => K.V.len(K.V.sub(K.matVec(F, PB[i]), M.P[i]))));
   if (!ok(err < .01)) bad(`fit leaves ${err.toFixed(3)} error`); }
+
+console.log('9. Polarimeter questions');
+const usedPol = new Set([...K.LEARN, ...K.MISSIONS].flatMap(l => l.ch).filter(x => x.startsWith('pol:')).map(x => x.slice(4)));
+for (const [id, q] of Object.entries(K.POLQ)){ const M = K.mol(q.a), ans = K.polAnswer(q), sign = x => x && (x[0] === '+' || x[0] === '−') ? x[0] : null;
+  if (!ok(usedPol.has(id))) bad(`pol ${id}: not used in any lesson or mission`);
+  if (q.kind === 'achiral'){ if (!ok(M.cc.length === 0 || (K.MOL[q.a].meso && q.meso))) bad(`pol ${id}: says achiral but ${q.a} has ${M.cc.length} chiral carbons`); }
+  else if (q.kind === 'racemic'){ if (!ok(q.b && K.relation(q.a, q.b).rel === 'Enantiomers')) bad(`pol ${id}: racemic pair ${q.a}/${q.b} are not enantiomers`); }
+  else { if (!ok(M.cc.length > 0 && !K.MOL[q.a].meso)) bad(`pol ${id}: ${q.a} should be chiral`);
+    const rel = q.ref && K.relation(q.ref, q.a).rel;
+    if (q.kind === 'mirror' && !ok(rel === 'Enantiomers' && sign(q.rot) && sign(q.val) === ans && sign(q.rot) !== ans)) bad(`pol ${id}: mirror of ${q.ref} (${rel}), rot ${q.rot}, val ${q.val}, answer ${ans}`);
+    if (q.kind === 'dia' && !ok(rel === 'Diastereomers')) bad(`pol ${id}: ${q.ref}/${q.a} are ${rel}, not diastereomers`);
+    if (q.kind === 'other' && !ok(rel === 'Constitutional isomers')) bad(`pol ${id}: ${q.ref}/${q.a} are ${rel}`);
+    if (['pure', 'dia', 'other'].includes(q.kind) && !ok(ans === '?' && !!q.val)) bad(`pol ${id}: answer ${ans} or no measured value`); }
+  if (q.kind !== 'mirror' && q.kind !== 'pure' && q.kind !== 'dia' && q.kind !== 'other' && !ok(ans === '0')) bad(`pol ${id}: answer should be 0`); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);
