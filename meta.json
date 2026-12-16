@@ -27,7 +27,7 @@
     "CIP priorities",
     "meso compounds"
   ],
-  "version": "1.0",
+  "version": "1.1",
   "status": "working",
   "provides": [
     {
@@ -45,5 +45,6 @@
       "where": "index.html",
       "use": "?mol=<MOL id>&task=tag|dock (e.g. ?mol=glcD&task=dock); add &course=28A&task=rs for R/S"
     }
-  ]
+  ],
+  "logo": "assets/logo.webp"
 }

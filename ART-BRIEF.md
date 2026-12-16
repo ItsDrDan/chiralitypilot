@@ -1,5 +1,7 @@
 # Chirality Pilot!: art brief
 
+**Status (2026-12-16):** made with ChatGPT and wired in v1.1: logo, ship, 4 backgrounds, 20 mission tiles, 11 badges (+ a spare locked badge, not used), share.jpg. Not made: the optional guide character (section 6) and a mirrored ship.
+
 All art must be original. The ship and world are our own design: not based on any commercial flying or space game, and no look-alike ships, logos or characters.
 
 The game works now with drawn placeholders (a canvas-drawn arrow ship, a canvas starfield, emoji badges, an SVG logo). Each item below replaces one of those. Keep files small (phones): PNG or WebP, transparent where noted, under about 80 KB each.

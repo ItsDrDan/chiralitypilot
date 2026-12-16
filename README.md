@@ -23,4 +23,6 @@ Every molecule (64) is a SMILES string with `@`/`@@`. The page parses it, embeds
 ## Deep links
 `?mode=learn|missions|test&level=N` · `?course=28A` · `?mol=<id>&task=tag|dock|rs` (one molecule, e.g. for the textbook) · `?mute=1` · `?motion=0` (reduced motion, as with the system setting)
 
-Current version: **1.0** (2026-12-16). First version.
+Current version: **1.1** (2026-12-16).
+- 1.1 (2026-12-16): Painted art from ART-BRIEF.md, made with ChatGPT: logo, ship sprite, 4 stage backgrounds (Star Chart, Mirror Gate, Fischer Dock, Beyond), 20 mission tiles, 11 badges (grey until earned), share picture. The canvas drawing stays as the fallback until each picture loads.
+- 1.0 (2026-12-16): First version.

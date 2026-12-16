@@ -17,6 +17,8 @@
  Deep links: ?course=3B|28A &mode=learn|missions|test &level=N · ?mol=<id>&task=tag|dock|rs (one molecule, e.g. for the textbook)
 ============================================================================ -->
 <title>Chirality Pilot! • ItsDrDan • CHEM 3B</title>
+<meta property="og:image" content="https://itsdrdan.github.io/chiralitypilot/assets/share.jpg">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Chirality Pilot! 3-D chirality game">
 <meta property="og:description" content="Fly through turning 3-D molecules: star the chiral carbons, sort mirror images and dock on D or L. A CHEM 3B study game by Dr. Dan.">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v2.js"></script>
@@ -44,7 +46,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .hero h1{margin:6px 0 4px;font-size:clamp(30px,4.2vw,46px);line-height:1.08;font-weight:900;letter-spacing:-.02em}
 .hero h1 .a{color:#e0675a}.hero h1 .b{background:linear-gradient(90deg,#5160d6,#2f8fd0 50%,#43b6a8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .subtitle{margin:0;color:var(--muted);font-size:15.5px}
-.logo{width:96px;flex:0 0 96px}.logo svg{display:block;width:100%;height:auto}
+.logo{width:112px;flex:0 0 112px}.logo img{display:block;width:100%;height:auto}
 .course{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .course button{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid #cfdbe6;background:#fff;font-weight:900;cursor:pointer}
 .course button.on{background:#263840;color:#fff;border-color:#263840}
@@ -108,6 +110,9 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .lv:hover{border-color:#8d9cf0}.lv .n{font-size:12px;color:#6b75b8;font-weight:900}.lv b{display:block;font-size:16px;line-height:1.2;margin:2px 0}
 .lv .st{color:#f0b429;letter-spacing:2px;font-size:16px}.lv .st i{color:#d5dae6;font-style:normal}.lv.beyond{background:linear-gradient(150deg,#fff,#fff0f6);border-color:#efc3d8}
 .lv small{display:block;font-size:12px;color:#5c6a75;font-weight:700}
+.lv.pic{padding-left:70px}.lv .tile{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:56px;height:56px}
+@media(max-width:560px){.lv.pic{padding-left:10px}.lv .tile{position:static;transform:none;float:right;width:42px;height:42px;margin:0 0 2px 4px}}
+.bdg{display:flex;gap:8px;align-items:center}.bdg img{width:44px;height:44px;flex:0 0 44px;filter:grayscale(1)}.bdg.got img{filter:none}
 .ov{border:2px solid #f0cf86;background:linear-gradient(150deg,#fffaf0,#fff);border-radius:18px;padding:16px;text-align:center;margin-top:12px}
 .ov h3{margin:4px 0;font-size:24px}.ov .stars{font-size:34px;letter-spacing:4px;color:#f0b429;margin:2px 0}.ov .stars i{color:#d5dae6;font-style:normal}
 .side{padding:0}.side>summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:900;font-size:17px;min-height:48px;display:flex;align-items:center;gap:8px;border-radius:22px}
@@ -127,7 +132,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "ref" "jour" "vid"}}
-@media(max-width:700px){.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:64px;flex-basis:64px}.stats{width:100%}.stat{flex:1;min-width:0}
+@media(max-width:700px){.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:76px;flex-basis:76px}.stats{width:100%}.stat{flex:1;min-width:0}
  .toprow h2{font-size:21px}.task{font-size:17px}.card{padding:14px}#practice{padding:12px}.choices.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.opt{font-size:15.5px;padding:8px}.big{font-size:22px}
  .hud{font-size:12.5px}.ghint{display:none}.fb .pic{width:104px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -142,12 +147,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
  <p class="subtitle">Fly through turning 3-D molecules: star the chiral carbons, sort mirror images and dock on D or L.</p>
  <div class="course" id="coursePick"></div>
 </div>
-<div class="logo" aria-hidden="true"><svg viewBox="0 0 96 96"><defs><radialGradient id="lgS" cx="50%" cy="40%"><stop offset="0" stop-color="#2b3d7a"/><stop offset="1" stop-color="#0d1630"/></radialGradient><radialGradient id="lgB" cx="35%" cy="30%"><stop offset="0" stop-color="#6b7280"/><stop offset="1" stop-color="#15181c"/></radialGradient></defs>
- <circle cx="48" cy="48" r="46" fill="url(#lgS)" stroke="#8d9cf0" stroke-width="3"/><circle cx="20" cy="22" r="1.4" fill="#fff"/><circle cx="74" cy="18" r="1.1" fill="#fff"/><circle cx="80" cy="60" r="1.3" fill="#fff"/><circle cx="16" cy="64" r="1" fill="#fff"/>
- <g stroke="#c9d3ff" stroke-width="3" stroke-linecap="round"><line x1="44" y1="44" x2="44" y2="22"/><line x1="44" y1="44" x2="24" y2="52"/><line x1="44" y1="44" x2="62" y2="54"/><line x1="44" y1="44" x2="58" y2="36"/></g>
- <circle cx="44" cy="22" r="7" fill="#cf2f2b"/><circle cx="24" cy="52" r="6" fill="#f4f4f1"/><circle cx="62" cy="54" r="8" fill="#ef8d2c"/><circle cx="58" cy="36" r="6.5" fill="#46ad4f"/><circle cx="44" cy="44" r="8" fill="url(#lgB)"/>
- <text x="44" y="47.5" text-anchor="middle" font-size="9" font-weight="900" fill="#f7c968">★</text>
- <path d="M30 82l8-14 8 14-8-3z" fill="#f7c968" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M38 82v6" stroke="#ff8a5c" stroke-width="3" stroke-linecap="round"/></svg></div>
+<div class="logo" aria-hidden="true"><img src="assets/logo.webp" width="512" height="512" alt=""></div>
 </section>
 <ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Pick a mode</span></li><li><i>2</i><span>Tap a carbon to fly there</span></li><li><i>3</i><span>Stuck? <b>💡 Hint</b></span></li></ol>
 <div class="dd-help"><span id="tourSlot"></span><details class="dd-tips"><summary>More tips</summary><ul>
@@ -652,7 +652,7 @@ const BADGES=[['first','⭐ First Star','Star a chiral carbon',j=>j.tags>=1],['t
  ['all','🌌 Deep Space','Clear every 3B mission',j=>MISSIONS.filter(l=>!l.beyond).every(l=>j.mis[l.id])],['hyper','⏱️ Hyperdrive','3 stars in Hyperdrive',j=>j.test>=3],
  ['s10','🔥 On Fire','10 right in a row',j=>j.best>=10],['rs','🔢 Priority Pro','10 R/S calls (beyond 3B)',j=>j.rs>=10]];
 function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
- $('badges').innerHTML=BADGES.filter(b=>b[0]!=='rs'||beyond()||J.badges.rs).map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}"><b>${t}</b>${d}</div>`).join('')}
+ $('badges').innerHTML=BADGES.filter(b=>b[0]!=='rs'||beyond()||J.badges.rs).map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}"><img src="assets/badge-${id}.webp" alt="" width="44" height="44"><span><b>${t.replace(/^\S+\s/,'')}</b>${d}</span></div>`).join('')}
 function badgeCheck(){BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});saveJ();renderJ()}
 function award(xp){const before=Math.floor(J.xp/100);J.xp+=xp;if(Math.floor(J.xp/100)>before)toast('Level up!');badgeCheck()}
 /* ---------- stats ---------- */
@@ -678,6 +678,8 @@ const Q={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]
   else if(m[1][1]>m[2][2]){const s=Math.sqrt(1+m[1][1]-m[0][0]-m[2][2])*2;w=(m[0][2]-m[2][0])/s;x=(m[0][1]+m[1][0])/s;y=s/4;z=(m[1][2]+m[2][1])/s}
   else{const s=Math.sqrt(1+m[2][2]-m[0][0]-m[1][1])*2;w=(m[1][0]-m[0][1])/s;x=(m[0][2]+m[2][0])/s;y=(m[1][2]+m[2][1])/s;z=s/4}return Q.norm([w,x,y,z])}};
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=f>0?(v=>v+(255-v)*f):(v=>v*(1+f));return `rgb(${m(r)|0},${m(g)|0},${m(b)|0})`};
+/* painted art (ART-BRIEF.md); the code drawing stays as the fallback until each picture loads */
+const ART={};['ship','bg-tag','bg-gate','bg-dock','bg-beyond'].forEach(k=>{const im=new Image();im.onload=()=>{ART[k]=im;if(STG.ctx&&!STG.raf)draw(performance.now()/1000)};im.src='assets/'+k+'.webp'});
 const STG={cv:null,ctx:null,w:0,h:0,dpr:1,slots:[],fx:[],ship:{x:0,y:0,s:1,a:0,vis:1},anim:null,spin:!RM,raf:0,last:0,low:false,frames:[],drag:null,reticle:-1,stars:[],tween:null};
 function stageInit(){STG.cv=$('cv');STG.ctx=STG.cv.getContext('2d');
  const coarse=matchMedia('(pointer:coarse)').matches;STG.dpr=Math.min(window.devicePixelRatio||1,2);if(coarse&&(navigator.hardwareConcurrency||4)<=4)STG.dpr=Math.min(STG.dpr,1.5);
@@ -709,6 +711,7 @@ function frame(t){STG.raf=0;const dt=Math.min(.05,(t-STG.last)/1000);STG.last=t;
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function redraw(){if(!STG.raf)draw(performance.now()/1000)}
 function draw(T){const c=STG.ctx,w=STG.w,h=STG.h;c.clearRect(0,0,w,h);
+ const bk=S.ch&&ART[{tag:'bg-tag',gate:'bg-gate',dock:'bg-dock',rs:'bg-beyond'}[S.ch.k]];if(bk){const z=Math.max(w,h);c.drawImage(bk,(w-z)/2,(h-z)/2,z,z)}
  /* stars */
  c.fillStyle='#fff';STG.stars.forEach(([x,y,r,a])=>{const yy=STG.low||RM?y:(y+T*.004*r)%1;c.globalAlpha=a;c.fillRect(x*w,yy*h,r,r)});c.globalAlpha=1;
  if(STG.slots.length===2){c.save();c.strokeStyle='#9fd8ff';c.globalAlpha=.55;c.lineWidth=3;c.setLineDash([10,8]);c.beginPath();if(STG.vert){c.moveTo(14,STG.slots[0].box.h);c.lineTo(w-14,STG.slots[0].box.h)}else{c.moveTo(w/2,18);c.lineTo(w/2,h-50)}c.stroke();c.restore();
@@ -748,6 +751,7 @@ function shipHome(){const t=document.querySelector('#play .turns'),cv=document.g
  if(t&&cv){const L=t.getBoundingClientRect().left-cv.getBoundingClientRect().left;if(L>0)x=Math.min(x,L-30)}return {x:Math.max(30,x),y:STG.h-24}}
 function drawShip(c,T){const sh=STG.ship;if(!sh.vis||!S.playing||STG.slots.length===2)return;const home=shipHome();const x=STG.anim?sh.x:home.x,y=STG.anim?sh.y:home.y,s=STG.anim?sh.s:1,a=STG.anim?sh.a:0;
  c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);const fl=RM?1:.75+.25*Math.sin(T*30);
+ if(ART.ship){const z=40;c.drawImage(ART.ship,-z/2,-z/2,z,z);c.restore();return}
  c.fillStyle='#ff8a5c';c.beginPath();c.moveTo(-5,10);c.lineTo(0,10+12*fl);c.lineTo(5,10);c.fill();
  c.fillStyle='#f7c968';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-16);c.lineTo(11,10);c.lineTo(0,6);c.lineTo(-11,10);c.closePath();c.fill();c.stroke();
  c.fillStyle='#5aa6dc';c.beginPath();c.arc(0,-3,3.5,0,7);c.fill();c.restore()}
@@ -792,7 +796,7 @@ function buildRef(){$('refBody').innerHTML=[...REFERENCE,...(beyond()?REF_BEYOND
 function showMap(){stopPlay();const m=MODES.find(x=>x.id===S.mode);$('modeTitle').innerHTML=`${m.icon} ${m.title}<small id="modeSub">${S.mode==='learn'?'Pick a lesson. Each one teaches one skill.':S.mode==='missions'?'Pick a mission. Fewer misses = more stars.':'8 mixed challenges, timed, no hints.'}</small>`;
  $('backBtn').hidden=true;let h='';
  if(S.mode==='learn')h=`<div class="map">${lessons().map((l,i)=>`<button type="button" class="lv ${l.beyond?'beyond':''}" data-i="${i}"><span class="n">Lesson ${i+1}${l.beyond?' · beyond 3B':''}</span><b>${l.t}</b><span class="st">${J.learn[l.id]?'✓ done':'<i>○</i>'}</span></button>`).join('')}</div>`;
- else if(S.mode==='missions')h=`<div class="map">${missions().map((l,i)=>{const st=J.mis[l.id]||0;return `<button type="button" class="lv ${l.beyond?'beyond':''}" data-i="${i}"><span class="n">Mission ${i+1}${l.beyond?' · R/S':''}</span><b>${l.t}</b><small>${l.ch.length} challenges · ${kinds(l)}</small><span class="st" aria-label="${st} of 3 stars">${'★'.repeat(st)}<i>${'★'.repeat(3-st)}</i></span></button>`}).join('')}</div>`;
+ else if(S.mode==='missions')h=`<div class="map">${missions().map((l,i)=>{const st=J.mis[l.id]||0;return `<button type="button" class="lv pic ${l.beyond?'beyond':''}" data-i="${i}"><img class="tile" src="assets/tile-${l.id}.webp" alt="" width="56" height="56"><span class="n">Mission ${i+1}${l.beyond?' · R/S':''}</span><b>${l.t}</b><small>${l.ch.length} challenges · ${kinds(l)}</small><span class="st" aria-label="${st} of 3 stars">${'★'.repeat(st)}<i>${'★'.repeat(3-st)}</i></span></button>`}).join('')}</div>`;
  else h=`<div class="ov"><p style="margin:0;font-weight:800">⏱️ Hyperdrive</p><h3>8 mixed challenges</h3><p>Star chiral carbons, sort mirror pairs and dock on D or L${beyond()?', plus R/S':''}. No hints. Best: <b>${'★'.repeat(J.test)||'none yet'}</b></p><button type="button" class="btn dd-btn" id="goTest">Launch ▶</button></div>`;
  $('qArea').innerHTML=h;$('qArea').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const L=(S.mode==='learn'?lessons():missions())[+b.dataset.i];startLevel(L,+b.dataset.i)});
  if($('goTest'))$('goTest').onclick=startTest;stats()}
