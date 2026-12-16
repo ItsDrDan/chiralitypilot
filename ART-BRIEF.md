@@ -1,0 +1,35 @@
+# Chirality Pilot!: art brief
+
+All art must be original. The ship and world are our own design: not based on any commercial flying or space game, and no look-alike ships, logos or characters.
+
+The game works now with drawn placeholders (a canvas-drawn arrow ship, a canvas starfield, emoji badges, an SVG logo). Each item below replaces one of those. Keep files small (phones): PNG or WebP, transparent where noted, under about 80 KB each.
+
+## 1. The ship (most important)
+- A small, friendly scout ship, seen from above and slightly behind, pointing up. Round and readable at 28–40 px tall.
+- Color: warm gold body (#f7c968) with a coral engine glow (#ff7d73) so it stands out against dark blue space and the black, white, red and blue atoms.
+- Idea that ties to the topic: the ship is mirror-symmetric *except* for one small fin or stripe on one side, so the ship itself is "chiral". (Optional: a mirrored version for the Mirror Gate.)
+- Files: `assets/ship.png` (256 × 256, transparent), plus `ship-boost.png` with a brighter flame for flight.
+
+## 2. Backgrounds (behind the molecules)
+- Dark navy space (#0d1630 → #1b2a55), very low contrast so atoms stay readable. No bright planets behind the center.
+- One per area: Star Chart (soft star field), Mirror Gate (a faint glassy mirror line down the middle), Fischer Dock (a faint docking grid / cross), Beyond 3B (a deeper violet nebula).
+- Files: `assets/bg-tag.webp`, `bg-gate.webp`, `bg-dock.webp`, `bg-beyond.webp`, 1200 × 800, drawn so that cropping to a square (phones) still works.
+
+## 3. Logo and hub tile
+- Title "Chirality Pilot!" with the ship flying past a left and a right hand (mirror images) or a starred carbon.
+- Files: `logo.png` (512 × 512, for the Study Hub tile) and a wide version 1200 × 630 for sharing.
+
+## 4. Mission map tiles (20)
+- Small round planet/moon badges, one per mission, about 96 × 96. Names from the game: Launch Pad, Sour Belt, Amino Nebula, Ring Moons, Pharmacy Station, Sugar Comet, Mirror Moons, Diastereomer Drift, Asteroid Sort, Fischer Dock, Sugar Harbor, Protein Port, Scent Sector, Clinic Run, Deep Space; Beyond 3B: Priority Lock, Tie Breakers, Backwards View, Ring Priorities, Meso Mirror.
+- Locked state: the same tile in grey.
+
+## 5. Badges (11)
+First Star, Star Chart, Clean Flight, Mirror Master, Dock Pilot, Flight School, Ace, Deep Space, Hyperdrive, On Fire, Priority Pro. Round, 96 × 96, same frame style, color fills when earned.
+
+## 6. Optional: a guide character
+A small robot navigator ("Nav") who appears in the coach line with 3 faces: normal, cheering, "hmm" (for hints). 160 × 160 each, transparent. Not a person or a known character.
+
+## Rules
+- Atom colors stay as they are (Kit3D: C black, H white, O red, N blue, S yellow, halogens green/brown). Art never recolors atoms.
+- No text baked into images except the logo.
+- Good contrast for color-blind players: never rely on red vs green alone (the game already uses green vs coral plus dashed rings).

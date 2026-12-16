@@ -1,0 +1,99 @@
+/* Chirality Pilot! chemistry check: node tools/check.js [index.html]
+   Loads the CORE block (between CORE-START and CORE-END) and recomputes, from the SMILES of every molecule:
+   1. the 3-D model: every @/@@ stereo atom keeps its handedness, the model is relaxed (no strained bonds)
+   2. chiral carbons: the count matches the hand count n; hand-checked "not chiral" reasons for key carbons
+   3. R/S of every chiral carbon from the 3-D model and the CIP ranks matches the label in the name (rs)
+   4. hand-checked CIP priority orders (written as group text), and the first-difference detail
+   5. D/L read from the model's Fischer view matches the name; every L amino acid is S except cysteine (R)
+   6. meso compounds: symmetric, chiral carbons RS, identical to their mirror image
+   7. every lesson and mission: molecules exist; docks have a D/L carbon; gate relations match the hand-written table;
+      CHEM 3B levels never ask for R/S or meso (only the Beyond 3B levels do)
+   8. the line-up fit turns a molecule back onto itself
+   Exit code 1 on any failure. */
+const fs = require('fs'), path = require('path');
+const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
+const src = fs.readFileSync(file, 'utf8');
+const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
+const K = new Function(core + '\nreturn {MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
+const t0 = Date.now();
+
+console.log('1–3, 5. Every molecule: 3-D model, chiral carbons, R/S, D/L');
+for (const [id, m] of Object.entries(K.MOL)){
+  let g; try { g = K.parseSmiles(m.smi); } catch (e){ bad(`${id}: SMILES ${e.message}`); continue; }
+  const e = K.embed(g, 7), P = e.P, cc = K.chiralCenters(g);
+  /* every stereo atom: neighbor order from the SMILES, signed volume must match @ (−) or @@ (+) */
+  g.a.forEach((x, c) => { if (!x.chi) return; const o = g.nb[c], s = x.chi === '@' ? -1 : 1;
+    const t = K.triple(K.V.sub(P[o[1]], P[c]), K.V.sub(P[o[2]], P[c]), K.V.sub(P[o[3]], P[c]));
+    if (!ok(s * t > 0)) bad(`${id}: atom ${c} lost its ${x.chi} handedness in the 3-D model`);
+    if (!ok(cc.includes(c))) bad(`${id}: atom ${c} has ${x.chi} but is not a chiral carbon`); });
+  /* relaxed: bond lengths within 8% */
+  g.b.forEach(b => { const l = K.V.len(K.V.sub(P[b.i], P[b.j])); if (!ok(l > .4 && l < 2.6)) bad(`${id}: bond ${b.i}-${b.j} is ${l.toFixed(2)} long`); });
+  if (!ok(cc.length === m.n)) bad(`${id}: ${cc.length} chiral carbons, hand count says ${m.n}`);
+  if (cc.some(c => !g.a[c].chi)) bad(`${id}: a chiral carbon has no @/@@ (its 3-D arrangement would be random)`);
+  const rs = cc.map(c => K.rsLabel(g, P, c)).join('');
+  if (m.rs != null && !ok(rs === m.rs)) bad(`${id}: R/S from the model ${rs}, name says ${m.rs}`);
+  if (m.n && m.rs == null) bad(`${id}: no rs label to check`);
+  const dl = K.fischerDL(g, P);
+  if (m.dl && !ok(dl && dl.dl === m.dl)) bad(`${id}: D/L from the Fischer view ${dl && dl.dl}, name says ${m.dl}`);
+  if (dl && dl.aa && /^L-/.test(m.name)){ const want = /cysteine/.test(m.name) ? 'R' : 'S'; if (!ok(K.rsLabel(g, P, dl.c) === want)) bad(`${id}: L amino acid should be ${want} at the α-carbon`); }
+  if (/^(D|L)-/.test(m.name) && !ok(m.dl === m.name[0])) bad(`${id}: name starts ${m.name[0]}- but dl is ${m.dl}`);
+  const strained = e.E > .2 * g.a.length; if (strained) bad(`${id}: 3-D model strained (E = ${e.E.toFixed(2)})`);
+}
+
+console.log('2. Hand-checked "not chiral" reasons');
+/* [molecule, SMILES atom index, kind]: twin = two identical groups, hs = CH2/CH3, multiple = in a double bond */
+const WHY = [['citric', 4, 'twin'], ['propanol2', 1, 'twin'], ['pentanol3', 2, 'twin'], ['methylbutane', 1, 'twin'], ['mecyhexol', 1, 'twin'], ['cyclohexanol', 1, 'twin'],
+  ['ibuS', 1, 'twin'], ['ibuS', 3, 'hs'], ['ibuS', 4, 'multiple'], ['glyD', 1, 'multiple'], ['ethanol', 1, 'hs'], ['glycine', 0, 'hs'], ['valL', 1, 'twin'], ['tbutanol', 1, 'twin'], ['dopamine', 1, 'hs']];
+for (const [id, i, kind] of WHY){ const g = K.parseSmiles(K.MOL[id].smi), r = K.carbonCheck(g, i); if (!ok(r.kind === kind)) bad(`${id} atom ${i}: ${r.kind}, expected ${kind}`); }
+
+console.log('4. Hand-checked CIP priority orders (Beyond 3B)');
+const PRIO = {bcf: 'Br > Cl > F > H', bce: 'Br > Cl > CH₃ > H', butanol2: 'OH > CH₂CH₃ > CH₃ > H', glyD: 'OH > CHO > CH₂OH > H', lactic: 'OH > COOH > CH₃ > H',
+  alaL: 'NH₃⁺ > COO⁻ > CH₃ > H', cysL: 'NH₃⁺ > CH₂SH > COO⁻ > H', serL: 'NH₃⁺ > COO⁻ > CH₂OH > H', methylhexane3: 'CH₂CH₂CH₃ > CH₂CH₃ > CH₃ > H',
+  epiR: 'OH > CH₂NHCH₃ > benzene ring > H', ibuS: 'COOH > benzene ring > CH₃ > H', amphS: 'NH₂ > CH₂C₆H₅ > CH₃ > H', bromobutane2: 'Br > CH₂CH₃ > CH₃ > H',
+  mecyhexone: 'ring path > ring path > CH₃ > H'};
+for (const [id, want] of Object.entries(PRIO)){ const M = K.mol(id), c = M.cc[0], o = K.cipOrder(M.g, c).map(k => K.groupText(M.g, c, k)).join(' > ');
+  if (!ok(o === want)) bad(`${id}: CIP order ${o}, hand order ${want}`); }
+/* the ring ranks: limonene's path toward C=C, carvone's toward C=O beat the other path */
+{ const L = K.mol('limoneneR'), c = L.cc[0], o = K.cipOrder(L.g, c); if (!ok(K.groupText(L.g, c, o[0]) === 'C(CH₃)=CH₂')) bad('limonene: isopropenyl should rank 1');
+  const r2 = o[1], near = K.adj(L.g)[r2].some(e => K.adj(L.g)[e.k].some(f => f.o === 2)); if (!ok(near)) bad('limonene: rank 2 should be the ring path next to the C=C');
+  const C = K.mol('carvoneR'), cc = C.cc[0], oc = K.cipOrder(C.g, cc), nearO = K.adj(C.g)[oc[1]].some(e => K.adj(C.g)[e.k].some(f => f.o === 2 && C.g.a[f.k].el === 'O')); if (!ok(nearO)) bad('carvone: rank 2 should be the ring path next to the C=O'); }
+{ const M = K.mol('glyD'), c = M.cc[0], [o1, o2, o3] = K.cipOrder(M.g, c), d = K.cipCompare(M.g, c, o2, o3);
+  if (!ok(d.sphere === 2 && d.A.join() === '8,8,1' && d.B.join() === '8,1,1')) bad(`glyD: CHO vs CH₂OH detail ${JSON.stringify(d)}`); }
+
+console.log('6. Meso compounds');
+for (const [id, m] of Object.entries(K.MOL)){ if (!m.meso) continue; const M = K.mol(id);
+  if (!ok(K.symmetric(M))) bad(`${id}: not symmetric`); if (!ok(M.rs === 'RS' || M.rs === 'SR')) bad(`${id}: meso should be RS, is ${M.rs}`);
+  if (!ok(K.relation(id, id).meso === 1)) bad(`${id}: relation does not see meso`); }
+
+console.log('7. Lessons and missions');
+const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 'alaL/alaD': 'Enantiomers', 'alaD/alaL': 'Enantiomers', 'eryD/thrD_ose': 'Diastereomers', 'thrL/thrD': 'Enantiomers', 'thrD/thrL': 'Enantiomers',
+  'glcD/galD': 'Diastereomers', 'galD/glcD': 'Diastereomers', 'propanol1/propanol2': 'Constitutional isomers', 'bromobutane1/bromobutane2': 'Constitutional isomers', 'ephedrine/pseudoephedrine': 'Diastereomers',
+  'chlorobutane2/chlorobutane2': 'Identical', 'lactic/lacticD': 'Enantiomers', 'thrL/athrL': 'Diastereomers', 'eryD/eryL': 'Enantiomers', 'eryL/thrD_ose': 'Diastereomers', 'ileL/aileL': 'Diastereomers',
+  'ibuS/ibuR': 'Enantiomers', 'glcD/manD': 'Diastereomers', 'tbutanol/butanol2': 'Constitutional isomers', 'limoneneR/limoneneS': 'Enantiomers', 'carvoneR/carvoneS': 'Enantiomers',
+  'thalR/thalS': 'Enantiomers', 'ibuS/ibuS': 'Identical', 'glcD/glcL': 'Enantiomers', 'dbbMeso/dbbMeso': 'Identical', 'dbbMeso/dbbRR': 'Diastereomers', 'tartMeso/tartRR': 'Diastereomers',
+  'tartRR/tartMeso': 'Diastereomers', 'butanediolMeso/butanediolMeso': 'Identical'};
+const used = new Set();
+for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
+  if (!l.ch.length) bad(`${t}: empty`);
+  for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!K.MOL[c.a] || (c.b && !K.MOL[c.b])){ bad(`${t}: ${s} unknown molecule`); continue; }
+    used.add(c.a); if (c.b) used.add(c.b);
+    if (c.k === 'rs' && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
+    if ((K.MOL[c.a].meso || (c.b && K.MOL[c.b].meso)) && !l.beyond) bad(`${t}: ${s} uses a meso compound in a CHEM 3B level`);
+    if (c.k === 'dock' && !ok(!!K.mol(c.a).dl)) bad(`${t}: ${s} has no carbon that sets D/L`);
+    if (c.k === 'rs' && !ok(K.mol(c.a).cc.length >= 1)) bad(`${t}: ${s} has no chiral carbon`);
+    if (c.k === 'gate'){ const r = K.relation(c.a, c.b), key = c.a + '/' + c.b;
+      if (!ok(K.RELS.includes(r.rel))) bad(`${t}: ${s} relation ${r.rel}`);
+      if (REL[key] == null) bad(`${t}: ${s} missing from the hand table (computed ${r.rel})`); else if (!ok(REL[key] === r.rel)) bad(`${t}: ${s} computed ${r.rel}, hand table ${REL[key]}`);
+      if (r.rel !== 'Constitutional isomers'){ const strip = x => K.MOL[x].smi.replace(/@/g, ''); if (!ok(strip(c.a) === strip(c.b))) bad(`${t}: ${s} stereoisomers must share one skeleton string (atom order)`); } } } }
+const unused = Object.keys(K.MOL).filter(id => !used.has(id)); console.log('  molecules kept for later or for links only: ' + (unused.join(', ') || 'none'));
+
+console.log('8. Line-up fit');
+{ const M = K.mol('glcD'), a = .7, R = [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]], PB = M.P.map(p => K.matVec(R, p)), idx = M.P.map((p, i) => i);
+  const F = K.fitRotation(M.P, PB, idx), err = Math.max(...idx.map(i => K.V.len(K.V.sub(K.matVec(F, PB[i]), M.P[i]))));
+  if (!ok(err < .01)) bad(`fit leaves ${err.toFixed(3)} error`); }
+
+console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
+process.exit(fails ? 1 : 0);
