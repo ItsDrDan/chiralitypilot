@@ -15,7 +15,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+const K = new Function(core + '\nreturn {epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -74,12 +74,18 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'ibuS/ibuR': 'Enantiomers', 'glcD/manD': 'Diastereomers', 'tbutanol/butanol2': 'Constitutional isomers', 'limoneneR/limoneneS': 'Enantiomers', 'carvoneR/carvoneS': 'Enantiomers',
   'thalR/thalS': 'Enantiomers', 'ibuS/ibuS': 'Identical', 'glcD/glcL': 'Enantiomers', 'dbbMeso/dbbMeso': 'Identical', 'dbbMeso/dbbRR': 'Diastereomers', 'tartMeso/tartRR': 'Diastereomers',
   'tartRR/tartMeso': 'Diastereomers', 'butanediolMeso/butanediolMeso': 'Identical',
-  'aglc/bglc': 'Diastereomers', 'bglc/bgal': 'Diastereomers', 'aglc/aglcL': 'Enantiomers'};
+  'aglc/bglc': 'Diastereomers', 'bglc/bgal': 'Diastereomers', 'aglc/aglcL': 'Enantiomers',
+  'galD/manD': 'Diastereomers', 'glcD/fruD': 'Constitutional isomers', 'glcD/alloD': 'Diastereomers'};
+/* epimers: hand table of the one carbon that differs (textbook 8.2: glucose/galactose C4, glucose/mannose C2; allose = C3 epimer; erythrose/threose C2) */
+const EPI = {'glcD/galD': 4, 'glcD/manD': 2, 'glcD/alloD': 3, 'eryD/thrD_ose': 2};
 const used = new Set();
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (c.k === 'epi'){ const e = K.epiInfo(c.a, c.b), key = c.a + '/' + c.b; if (!ok(!!e)) { bad(`${t}: ${s} is not an epimer pair`); continue; }
+      if (EPI[key] == null) bad(`${t}: ${s} missing from the epimer table (computed C${e.num})`); else if (!ok(EPI[key] === e.num)) bad(`${t}: ${s} computed C${e.num}, hand table C${EPI[key]}`);
+      if (!ok(K.relation(c.a, c.b).rel === 'Diastereomers')) bad(`${t}: ${s} epimers must be diastereomers`); }
     if (!K.MOL[c.a] || (c.b && !K.MOL[c.b])){ bad(`${t}: ${s} unknown molecule`); continue; }
     used.add(c.a); if (c.b) used.add(c.b);
     if (c.k === 'rs' && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
