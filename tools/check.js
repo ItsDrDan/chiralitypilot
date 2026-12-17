@@ -15,7 +15,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+const K = new Function(core + '\nreturn {sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -35,7 +35,7 @@ for (const [id, m] of Object.entries(K.MOL)){
   const rs = cc.map(c => K.rsLabel(g, P, c)).join('');
   if (m.rs != null && !ok(rs === m.rs)) bad(`${id}: R/S from the model ${rs}, name says ${m.rs}`);
   if (m.n && m.rs == null) bad(`${id}: no rs label to check`);
-  const dl = K.fischerDL(g, P);
+  const dl = m.ring ? K.sugarRing(g, P) : K.fischerDL(g, P);
   if (m.dl && !ok(dl && dl.dl === m.dl)) bad(`${id}: D/L from the Fischer view ${dl && dl.dl}, name says ${m.dl}`);
   if (dl && dl.aa && /^L-/.test(m.name)){ const want = /cysteine/.test(m.name) ? 'R' : 'S'; if (!ok(K.rsLabel(g, P, dl.c) === want)) bad(`${id}: L amino acid should be ${want} at the α-carbon`); }
   if (/^(D|L)-/.test(m.name) && !ok(m.dl === m.name[0])) bad(`${id}: name starts ${m.name[0]}- but dl is ${m.dl}`);
@@ -73,17 +73,23 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'chlorobutane2/chlorobutane2': 'Identical', 'lactic/lacticD': 'Enantiomers', 'thrL/athrL': 'Diastereomers', 'eryD/eryL': 'Enantiomers', 'eryL/thrD_ose': 'Diastereomers', 'ileL/aileL': 'Diastereomers',
   'ibuS/ibuR': 'Enantiomers', 'glcD/manD': 'Diastereomers', 'tbutanol/butanol2': 'Constitutional isomers', 'limoneneR/limoneneS': 'Enantiomers', 'carvoneR/carvoneS': 'Enantiomers',
   'thalR/thalS': 'Enantiomers', 'ibuS/ibuS': 'Identical', 'glcD/glcL': 'Enantiomers', 'dbbMeso/dbbMeso': 'Identical', 'dbbMeso/dbbRR': 'Diastereomers', 'tartMeso/tartRR': 'Diastereomers',
-  'tartRR/tartMeso': 'Diastereomers', 'butanediolMeso/butanediolMeso': 'Identical'};
+  'tartRR/tartMeso': 'Diastereomers', 'butanediolMeso/butanediolMeso': 'Identical',
+  'aglc/bglc': 'Diastereomers', 'bglc/bgal': 'Diastereomers', 'aglc/aglcL': 'Enantiomers'};
 const used = new Set();
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
     if (!K.MOL[c.a] || (c.b && !K.MOL[c.b])){ bad(`${t}: ${s} unknown molecule`); continue; }
     used.add(c.a); if (c.b) used.add(c.b);
     if (c.k === 'rs' && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
     if ((K.MOL[c.a].meso || (c.b && K.MOL[c.b].meso)) && !l.beyond) bad(`${t}: ${s} uses a meso compound in a CHEM 3B level`);
     if (c.k === 'dock' && !ok(!!K.mol(c.a).dl)) bad(`${t}: ${s} has no carbon that sets D/L`);
+    if (c.k === 'ano' && !ok(!!K.MOL[c.a].ring && !!K.mol(c.a).ring)) bad(`${t}: ${s} is not a ring sugar`);
+    if (c.k === 'fm'){ const M = K.mol(c.a); if (!ok(M.cc.length === 1 && !!M.dl)) bad(`${t}: ${s} needs one chiral carbon with a Fischer view`); }
+    if (c.k === 'swap'){ const A = K.mol(c.a); if (!ok(A.cc.length === 1)) bad(`${t}: ${s} needs exactly one chiral carbon`);
+      else { const ns = K.adj(A.g)[A.cc[0]].map(e => e.k); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (!ok(!!K.swapGroups(A.g, A.P, A.cc[0], ns[i], ns[j]))) bad(`${t}: ${s} groups ${i}/${j} can't be swapped (ring)`); }
+      if (c.b){ const r = K.relation(c.a, c.b).rel; if (!ok(['Identical', 'Enantiomers'].includes(r) && K.MOL[c.a].smi.replace(/@/g, '') === K.MOL[c.b].smi.replace(/@/g, ''))) bad(`${t}: ${s} start must be the same molecule or its mirror image, same skeleton (${r})`); } }
     if (c.k === 'rs' && !ok(K.mol(c.a).cc.length >= 1)) bad(`${t}: ${s} has no chiral carbon`);
     if (c.k === 'gate'){ const r = K.relation(c.a, c.b), key = c.a + '/' + c.b;
       if (!ok(K.RELS.includes(r.rel))) bad(`${t}: ${s} relation ${r.rel}`);
@@ -109,6 +115,32 @@ for (const [id, q] of Object.entries(K.POLQ)){ const M = K.mol(q.a), ans = K.pol
     if (q.kind === 'other' && !ok(rel === 'Constitutional isomers')) bad(`pol ${id}: ${q.ref}/${q.a} are ${rel}`);
     if (['pure', 'dia', 'other'].includes(q.kind) && !ok(ans === '?' && !!q.val)) bad(`pol ${id}: answer ${ans} or no measured value`); }
   if (q.kind !== 'mirror' && q.kind !== 'pure' && q.kind !== 'dia' && q.kind !== 'other' && !ok(ans === '0')) bad(`pol ${id}: answer should be 0`); }
+
+console.log('10. Sugar rings: the 3-D model against the Haworth view');
+for (const [id, m] of Object.entries(K.MOL)){ if (!m.ring) continue; const M = K.mol(id), r = M.ring;
+  if (!ok(!!r)) { bad(`${id}: no sugar ring found`); continue; }
+  if (!ok(r.ab === m.ab)) bad(`${id}: model says ${r.ab}, name says ${m.ab}`);
+  if (!ok(r.dl === m.dl)) bad(`${id}: model says ${r.dl}, name says ${m.dl}`);
+  if (!ok(r.up.join(' ') === m.hw)) bad(`${id}: Haworth OH pattern ${r.up.join(' ')}, expected ${m.hw}`);
+  if (!ok(M.cc.includes(r.ano))) bad(`${id}: the anomeric carbon is not chiral`);
+  if (!ok(M.cc.length === r.ring.length - 1 && M.cc.every(i => r.ring.includes(i)))) bad(`${id}: the Show-answer text says every ring carbon is chiral and nothing else`);
+  const g = M.g, nO = K.adj(g)[r.ano].filter(e => g.a[e.k].el === 'O').length; if (!ok(nO === 2)) bad(`${id}: anomeric carbon has ${nO} O neighbors`); }
+/* the α/β rule agrees with the anomeric carbon's R/S for D-glucose (PubChem: α-D-glucopyranose 1S, β 1R) */
+for (const [id, want] of [['aglc', 'S'], ['bglc', 'R']]){ const M = K.mol(id); if (!ok(K.rsLabel(M.g, M.P, M.ring.ano) === want)) bad(`${id}: anomeric carbon should be ${want}`); }
+
+console.log('11. Fischer moves: the rule table, for every one-carbon Fischer view');
+const FMRULE = {r180: true, r90: false, r270: false, swLR: false, swTB: false, sw2: true, cyc3: true};
+for (const id of Object.keys(K.MOL)){ const M = K.mol(id); if (M.cc.length !== 1 || !M.dl || M.m.ring) continue; const x = K.fmCross(M);
+  for (const op of Object.keys(K.FMOPS)){ if (!ok(K.fmSame(x, K.fmApply(x, op)) === FMRULE[op])) bad(`${id} ${op}: ${K.fmSame(x, K.fmApply(x, op))}`); } }
+/* the cross is read from the 3-D model: a molecule and its mirror image give opposite crosses */
+for (const [a, b] of [['glyD', 'glyL'], ['lactic', 'lacticD'], ['alaL', 'alaD']]){ if (!ok(!K.fmSame(K.fmCross(K.mol(a)), K.fmCross(K.mol(b))))) bad(`${a}/${b}: Fischer crosses should be mirror images`); }
+
+console.log('12. Swaps: one swap flips the ★ carbon, two swaps put it back');
+for (const id of Object.keys(K.MOL)){ const M = K.mol(id); if (M.cc.length !== 1) continue; const c = M.cc[0], ns = K.adj(M.g)[c].map(e => e.k), rs0 = K.rsLabel(M.g, M.P, c);
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++){ const P1 = K.swapGroups(M.g, M.P, c, ns[i], ns[j]); if (!P1) continue;
+    if (!ok(K.rsLabel(M.g, P1, c) !== rs0)) bad(`${id}: swapping ${i}/${j} did not flip the carbon`);
+    const k = [0, 1, 2, 3].filter(x => x !== i && x !== j), P2 = K.swapGroups(M.g, P1, c, ns[k[0]], ns[k[1]]);
+    if (P2 && !ok(K.rsLabel(M.g, P2, c) === rs0)) bad(`${id}: two swaps did not give the same carbon back`); } }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);

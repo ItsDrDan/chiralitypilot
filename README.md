@@ -5,12 +5,15 @@
 - **⭐ Star Chart**: star every chiral carbon. A wrong carbon says why it isn't chiral (CH₂/CH₃, a double bond, two identical groups named for that molecule, identical paths around a ring). Then 2ⁿ: how many stereoisomers at most.
 - **🪞 Mirror Gate**: identical, enantiomers, diastereomers or constitutional isomers. 🪞 *Line them up* fits one molecule onto the other and rings each chiral carbon green (matches) or coral (flipped).
 - **⚓ Fischer Dock**: dock on the carbon that decides D or L (bottom-most chiral carbon of a sugar; the α-carbon of an amino acid). The molecule turns to the Fischer view, the student calls D or L, then sees the Fischer projection.
+- **🔄 Swap Bay**: tap two groups on the ★ carbon of your copy to swap them (both branches turn 180° about the line between them). Goal: make the mirror image, or make a mirror image match the target. One swap = enantiomer, two = same molecule.
+- **✋ Fischer Moves**: a Fischer projection, then the same one after a move (turned 90° or 180° in the page, one pair swapped, two pairs swapped, or three groups turned around H). Same molecule or mirror image? The move is acted out on the stage; ▶ Replay shows it again.
+- **💍 Sugar rings** (CHEM 3B 8.3): fly to the anomeric carbon of a ring sugar (glucose, galactose, fructose, ribose); the ring turns flat into a Haworth view and the student calls α or β. Star Chart counts the extra chiral carbon (5 in ring glucose, 4 in the open chain); Mirror Gate: α vs β = diastereomers (anomers), α-D vs α-L = enantiomers.
 - **🔭 Beyond 3B: R/S** (`?course=28A`, organic majors and MCAT): 🔐 Priority Lock (tap groups in CIP order, ties explained sphere by sphere), R/S with group 4 in back or toward you, meso compounds. The CHEM 3B course itself uses no R/S, meso or E/Z, as in the CHEM 3B textbook.
 
-Modes, Learn → Practice → Test: **Flight School** (11 lessons, +4 beyond), **Missions** (16 with 3 stars, +5 beyond), **Hyperdrive** (8 mixed, 10 beyond, ends with a skill report by topic). 🔁 **Fix my mistakes**: every challenge you miss comes back until you get it right twice (now, then a day later).
+Modes, Learn → Practice → Test: **Flight School** (14 lessons, +4 beyond), **Missions** (18 with 3 stars, +5 beyond), **Hyperdrive** (8 mixed, 10 beyond, ends with a skill report by topic). 🔁 **Fix my mistakes**: every challenge you miss comes back until you get it right twice (now, then a day later).
 
 ## How it works
-Every molecule (64) is a SMILES string with `@`/`@@`. The page parses it, embeds it in 3-D (springs plus a chiral-volume term that keeps each center's handedness), and computes chiral carbons, groups, CIP priorities, R/S, D/L and the relation of two molecules. Nothing about the chemistry is typed by hand except the expected answers that `tools/check.js` compares against.
+Every molecule (72) is a SMILES string with `@`/`@@`. The page parses it, embeds it in 3-D (springs plus a chiral-volume term that keeps each center's handedness), and computes chiral carbons, groups, CIP priorities, R/S, D/L and the relation of two molecules. Nothing about the chemistry is typed by hand except the expected answers that `tools/check.js` compares against.
 
 - Core (parser, embed, chirality, CIP, D/L, relations, molecules, lessons, missions): between `/*CORE-START*/` and `/*CORE-END*/` in `index.html`.
 - 3-D drawing: Canvas 2-D (no WebGL), pixel ratio capped at 2 (1.5 on small phones), low-detail mode after slow frames, reduced-motion fallback (no spin or flight).
@@ -18,12 +21,13 @@ Every molecule (64) is a SMILES string with `@`/`@@`. The page parses it, embeds
 - Shared live files: tour.v2, track.js, present.js, embed.js (ddView, `?mute=1`), party.v1, methods.v1 (method cards added locally with `ddMethod.add`), icons, chemparse, itsdrdan.css.
 
 ## Checks
-`~/.local/node/bin/node tools/check.js` recomputes every chiral center, priority order, R/S and D/L label, hand-checked reasons, meso compounds and every lesson and mission (1,710 checks).
+`~/.local/node/bin/node tools/check.js` recomputes every chiral center, priority order, R/S and D/L label, hand-checked reasons, meso compounds, every lesson and mission, each ring sugar's α/β, D/L and Haworth up/down pattern against the 3-D model, the Fischer-move rule for every one-carbon Fischer view, and one swap/two swaps for every single-center molecule (2,570 checks).
 
 ## Deep links
 `?mode=learn|missions|test&level=N` · `?course=28A` · `?mol=<id>&task=tag|dock|rs` (one molecule, e.g. for the textbook) · `?mute=1` · `?motion=0` (reduced motion, as with the system setting) · `?view=lab` (compact view for a textbook box: only the play card plus "Open the full game")
 
-Current version: **1.2** (2026-12-16).
+Current version: **1.3** (2026-12-16).
+- 1.3 (2026-12-16): 🔄 Swap Bay (lesson 12 + Mirror Workshop mission), ✋ Fischer Moves (lesson 13 + Mirror Workshop), 💍 Sugar rings: anomeric carbon, α or β in a Haworth view (lesson 14 + Sugar Rings mission). New lessons come after lesson 11, so textbook links (`level=1`, `level=11`) are unchanged. 8 ring-sugar molecules (PubChem SMILES). Embed fix: each chiral center now keeps all four neighbor volumes (ring sugars had come out with a center inverted). Hyperdrive adds one swap or Fischer move and one ring. 3 method cards, 3 reference rows, 3 badges; new tiles and badges show an emoji until their art is made (ART-BRIEF section 7).
 - 1.2 (2026-12-16): 🔦 Polarimeter (optical activity, CHEM 3B textbook 8.2): lesson 11 and the Polar Lights mission, plus one tube in Scent Sector, Clinic Run, Deep Space, Hyperdrive and Meso Mirror; + or −, mirror images turn light the same amount the other way, racemic = 0°, D/L doesn't predict the sign. 🔁 Fix my mistakes rounds. Hyperdrive skill report. Keyboard play (arrows, N/P, Enter, 1–4, D, H, L, M) and screen-reader readouts. Nav the guide robot, mirrored ships at the Mirror Gate, new tile, background and 2 badges. Fixes from a fresh-eyes review: score for every right call, running Hyperdrive clock, stars = shields, Fischer Dock fades the atoms off the dock carbon, ring paths named, dashed coral rings for flipped carbons, contrast, Present questions with same-looking names skipped, wording. `?view=lab` for textbook boxes.
 - 1.1 (2026-12-16): Painted art from ART-BRIEF.md, made with ChatGPT: logo, ship sprite, 4 stage backgrounds (Star Chart, Mirror Gate, Fischer Dock, Beyond), 20 mission tiles, 11 badges (grey until earned), share picture. The canvas drawing stays as the fallback until each picture loads.
 - 1.0 (2026-12-16): First version.

@@ -35,3 +35,8 @@ A small robot navigator ("Nav") who appears in the coach line with 3 faces: norm
 - Atom colors stay as they are (Kit3D: C black, H white, O red, N blue, S yellow, halogens green/brown). Art never recolors atoms.
 - No text baked into images except the logo.
 - Good contrast for color-blind players: never rely on red vs green alone (the game already uses green vs coral plus dashed rings).
+
+## 7. v1.3 pictures (still to make)
+Same styles as sections 4 and 5 above. Until these exist the game shows an emoji (`ART_TODO` in index.html); remove each id from `ART_TODO` when its file is added.
+- Mission tiles (96 × 96 planets/moons, like the others): `tile-swap.webp` Mirror Workshop (a space workshop with two robot arms swapping colored balls), `tile-anomer.webp` Sugar Rings (a ringed planet whose ring is a hexagon). Lesson tiles are not used.
+- Badges (96 × 96, same frame): `badge-swap.webp` Swap Master (two curved arrows trading places), `badge-fmove.webp` Fischer Juggler (a plus-sign cross with a turning arrow), `badge-ring.webp` Ring Reader (a hexagon ring with one arrow up and one down (no letters)).

@@ -28,9 +28,12 @@
     "meso compounds",
     "optical activity",
     "polarimeter",
-    "racemic mixtures"
+    "racemic mixtures",
+    "anomers",
+    "alpha and beta",
+    "Haworth"
   ],
-  "version": "1.2",
+  "version": "1.3",
   "status": "working",
   "provides": [
     {
@@ -52,6 +55,11 @@
       "what": "Polarimeter question set (POLQ + polAnswer): achiral, mirror image, racemic, pure, diastereomer and other-compound tubes with measured rotations",
       "where": "index.html (CORE)",
       "use": "Copy POLQ for optical-activity questions; tools/check.js checks each answer kind against the molecules"
+    },
+    {
+      "what": "Ring-sugar and stereo-move helpers: sugarRing (ring O, anomeric carbon, α/β, D/L and Haworth up/down from 3-D), swapGroups (swap two groups on a chiral carbon in 3-D), FMOPS/fmApply/fmSame/fmCross (Fischer-projection moves and same-or-mirror), haworthP (flat Haworth picture of a ring sugar)",
+      "where": "index.html (sugarRing, swapGroups, FMOPS in CORE; haworthP outside CORE)",
+      "use": "Copy for anomer, Haworth or Fischer-move questions; tools/check.js sections 10–12 show the checks"
     }
   ],
   "logo": "assets/logo.webp"
