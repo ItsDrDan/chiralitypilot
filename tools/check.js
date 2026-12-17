@@ -4,7 +4,7 @@
    2. chiral carbons: the count matches the hand count n; hand-checked "not chiral" reasons for key carbons
    3. R/S of every chiral carbon from the 3-D model and the CIP ranks matches the label in the name (rs)
    4. hand-checked CIP priority orders (written as group text), and the first-difference detail
-   5. D/L read from the model's Fischer view matches the name; every L amino acid is S except cysteine (R)
+   5. D/L read from the model's Fischer view matches the name; every L amino acid is S except cysteine and penicillamine (R: sulfur on the side chain)
    6. meso compounds: symmetric, chiral carbons RS, identical to their mirror image
    7. every lesson and mission: molecules exist; docks have a D/L carbon; gate relations match the hand-written table;
       CHEM 3B levels never ask for R/S or meso (only the Beyond 3B levels do)
@@ -37,7 +37,7 @@ for (const [id, m] of Object.entries(K.MOL)){
   if (m.n && m.rs == null) bad(`${id}: no rs label to check`);
   const dl = m.ring ? K.sugarRing(g, P) : K.fischerDL(g, P);
   if (m.dl && !ok(dl && dl.dl === m.dl)) bad(`${id}: D/L from the Fischer view ${dl && dl.dl}, name says ${m.dl}`);
-  if (dl && dl.aa && /^L-/.test(m.name)){ const want = /cysteine/.test(m.name) ? 'R' : 'S'; if (!ok(K.rsLabel(g, P, dl.c) === want)) bad(`${id}: L amino acid should be ${want} at the α-carbon`); }
+  if (dl && dl.aa && /^L-/.test(m.name)){ const want = /cysteine|penicillamine/.test(m.name) ? 'R' : 'S'; /* a sulfur on the side chain flips the CIP order */ if (!ok(K.rsLabel(g, P, dl.c) === want)) bad(`${id}: L amino acid should be ${want} at the α-carbon`); }
   if (/^(D|L)-/.test(m.name) && !ok(m.dl === m.name[0])) bad(`${id}: name starts ${m.name[0]}- but dl is ${m.dl}`);
   const strained = e.E > .2 * g.a.length; if (strained) bad(`${id}: 3-D model strained (E = ${e.E.toFixed(2)})`);
 }
@@ -75,7 +75,8 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'thalR/thalS': 'Enantiomers', 'ibuS/ibuS': 'Identical', 'glcD/glcL': 'Enantiomers', 'dbbMeso/dbbMeso': 'Identical', 'dbbMeso/dbbRR': 'Diastereomers', 'tartMeso/tartRR': 'Diastereomers',
   'tartRR/tartMeso': 'Diastereomers', 'butanediolMeso/butanediolMeso': 'Identical',
   'aglc/bglc': 'Diastereomers', 'bglc/bgal': 'Diastereomers', 'aglc/aglcL': 'Enantiomers',
-  'galD/manD': 'Diastereomers', 'glcD/fruD': 'Constitutional isomers', 'glcD/alloD': 'Diastereomers'};
+  'galD/manD': 'Diastereomers', 'glcD/fruD': 'Constitutional isomers', 'glcD/alloD': 'Diastereomers',
+  'propS/propR': 'Enantiomers', 'ldopa/ddopa': 'Enantiomers', 'naproxen/naproxenR': 'Enantiomers', 'albR/albR': 'Identical', 'penD/penL': 'Enantiomers', 'ethSS/ethRR': 'Enantiomers', 'ketS/ketR': 'Enantiomers'};
 /* epimers: hand table of the one carbon that differs (textbook 8.2: glucose/galactose C4, glucose/mannose C2; allose = C3 epimer; erythrose/threose C2) */
 const EPI = {'glcD/galD': 4, 'glcD/manD': 2, 'glcD/alloD': 3, 'eryD/thrD_ose': 2};
 const used = new Set();

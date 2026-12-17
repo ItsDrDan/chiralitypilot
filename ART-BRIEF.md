@@ -42,3 +42,9 @@ Same styles as sections 4 and 5 above. Until these exist the game shows an emoji
 - Badges (96 × 96, same frame): `badge-swap.webp` Swap Master (two curved arrows trading places), `badge-fmove.webp` Fischer Juggler (a plus-sign cross with a turning arrow), `badge-ring.webp` Ring Reader (a hexagon ring with one arrow up and one down (no letters)).
 - v1.7 mission tile: `tile-sugarlab.webp` Sugar Lab (a small space lab with two hexagon-ring flasks side by side, one glowing spot that differs).
 - v1.4 badges: `badge-day3.webp` Daily Pilot (a small sun with a flame), `badge-day7.webp` Week Flyer (a shooting star with a 7-dot trail, no digits).
+
+## 8. v1.12 pictures (still to make)
+- Mission tiles (same round style as section 4): **Drug Store Run** (a little space pharmacy with a pill-capsule sign), **Mirror Medicine** (two capsules facing each other across a mirror line), **Pharmacy Finals** (a stethoscope ring around a small planet). Files `assets/tile-rxA.webp`, `tile-rxB.webp`, `tile-rxC.webp`, 96 × 96.
+- Badge **Boss Hunter** (same style as section 5): a friendly, original space creature (not any known game's alien) inside the badge ring. File `assets/badge-boss.webp`.
+- Remove `rxA`, `rxB`, `rxC` and `boss` from `ART_TODO` in index.html once the files exist.
+
