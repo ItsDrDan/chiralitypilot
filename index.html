@@ -59,7 +59,7 @@ body.proj .app{max-width:1760px}
 .mode.on{outline:3px solid var(--ma);outline-offset:3px}
 .mode .ic{grid-row:span 2;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ma);color:#fff;font-size:22px}
 .mode b{font-size:17px;line-height:1.2}.mode small{font-size:12px;color:#4c5a65;font-weight:600}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"card ref" "card jour" "card vid";gap:14px;align-items:start;margin-top:10px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"card ref" "card jour" "card vid" "card .";grid-template-rows:auto auto auto 1fr;gap:14px;align-items:start;margin-top:10px}
 #practice{grid-area:card;position:relative;overflow:hidden}#refPanel{grid-area:ref}#journey{grid-area:jour}#videoPanel{grid-area:vid}
 #practice:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#e0675a,#f7c968,#43b6a8,#2f8fd0,#ad8cce)}
 .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -148,7 +148,15 @@ body.proj .app{max-width:1760px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 details.secf{margin-top:12px}details.secf>summary{cursor:pointer;font-size:13.5px;font-weight:800;color:#4f58a0;min-height:40px;display:flex;align-items:center}details.secf>div{display:flex;gap:6px;flex-wrap:wrap}
 .card.onmap .stats{display:none}
-@media(min-width:900px){.ps-body{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.pmap,.nexthero{max-width:920px}}
+/* iPads and desktops: the same one calm column as on a phone, centered, with bigger text and taps */
+@media(min-width:700px){.card.onmap .toprow,.nexthero,.pmap,details.secf,.card.onmap .fixbar{max-width:760px;margin-left:auto;margin-right:auto}
+ .nexthero{padding:20px 24px;border-radius:24px}.nh-ic{width:68px;height:68px;font-size:38px;border-radius:18px}.nh-img{width:76px;height:76px}
+ .nh-top small{font-size:13.5px}.nh-top b{font-size:28px}.nh-goal{font-size:17.5px;margin:14px 0 16px}.nexthero .pgo{font-size:20px;min-height:60px}.nh-bar{height:10px}.nh-count{font-size:14px}
+ .pmap{gap:10px;margin-top:18px}.psec>summary{min-height:66px;padding:12px 16px}.ps-ic{width:46px;height:46px;font-size:25px}.ps-t b{font-size:18.5px}.ps-t small{font-size:13px}.ps-n{font-size:14.5px;padding:3px 11px}
+ .ps-body{gap:8px;padding:0 14px 14px}.lv.prow{min-height:62px;padding:10px 16px;gap:14px}.lv.prow b{font-size:17.5px}.lv.prow .pn{width:36px;height:36px;font-size:15.5px}
+ .lv.prow .ptile{width:46px;height:46px}.lv.prow .ptile.emo{font-size:30px}.lv.prow .pst{font-size:18px}.lv.prow .pst.ok{font-size:14px}.lv.prow .pt small{font-size:12.5px}
+ details.secf>summary{font-size:15px}.card.onmap #modeTitle{font-size:28px}.card.onmap #modeSub{font-size:14.5px}}
+@media(min-width:1600px){.nexthero,.pmap,details.secf,.card.onmap .toprow,.card.onmap .fixbar{max-width:840px}.nh-top b{font-size:31px}.lv.prow b{font-size:18.5px}}
 #modeSub a{color:inherit;font-weight:800}
 .lg{display:block;margin-top:4px;font-size:.92em;color:#4a5478}
 body.proj .dd-steps,body.proj .subtitle,body.proj #btnRow,body.proj .dd-help,body.proj #today,body.proj #secBar,body.proj #modes,body.proj .stats,body.proj #coach,body.proj #journey,body.proj #videoPanel,body.proj #refPanel,body.proj .rate,body.proj #ghint,body.proj .ddfb,body.proj #coursePick{display:none!important}
@@ -184,7 +192,7 @@ table.skill{margin:10px auto 4px;border-collapse:collapse;font-size:.95rem;text-
 .confetti{position:fixed;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 3s linear forwards;z-index:40;pointer-events:none}@keyframes fall{to{transform:translateY(calc(var(--ddVh,1vh)*105)) rotate(720deg)}}
 .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "ref" "jour" "vid"}}
+@media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"card" "ref" "jour" "vid"}}
 @media(max-width:700px){.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:76px;flex-basis:76px}.stats{width:100%}.stat{flex:1;min-width:0}
  .toprow h2{font-size:21px}.task{font-size:17px}.card{padding:14px}#practice{padding:12px}.choices.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.opt{font-size:15.5px;padding:8px}.big{font-size:22px}
  .hud{font-size:12.5px}.ghint{display:none}.fb .pic{width:104px}}
@@ -1511,7 +1519,7 @@ $('videoPanel').addEventListener('toggle',()=>{if($('videoPanel').open&&!$('play
 $('hintBtn').onclick=()=>{hint();if(window.ddView)ddView.reveal($('hintBox'),{keep:$('task')})};$('showBtn').onclick=showAnswer;$('nextBottom').onclick=nextCh;$('backBtn').onclick=()=>{if(PROJ){projToggle();return}showMap();goTop()};if(PROJ)$('backBtn').textContent='✕ Exit projector';
 $('sndBtn').onclick=()=>{SND=!SND;ui.snd=SND;saveUI();$('sndBtn').setAttribute('aria-pressed',SND);$('sndBtn').textContent=SND?'🔊 Sound':'🔇 Sound off';if(SND)sfx('ding')};$('sndBtn').setAttribute('aria-pressed',SND);if(!SND)$('sndBtn').textContent='🔇 Sound off';
 {let armed=0;$('resetBtn').onclick=()=>{if(!armed){$('resetBtn').textContent='Tap again to confirm';armed=setTimeout(()=>{armed=0;$('resetBtn').textContent='Reset progress'},4000);return}clearTimeout(armed);armed=0;J=jBlank();try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){};$('resetBtn').textContent='Reset progress';renderJ();if(!S.playing)showMap()}}
-if(!matchMedia('(max-width:1000px)').matches){$('journey').open=true;$('videoPanel').open=true}
+/* side panels start folded on every screen (same calm start as on a phone) */
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target.tagName;if(/^(INPUT|TEXTAREA|SELECT)$/.test(t)||e.target===STG.cv)return;
  if(S.playing&&/^[1-4]$/.test(e.key)){const bs=[...$('answers').querySelectorAll('.opt')];const b=bs[e.key-1];if(b&&!b.disabled){b.click();return}}
  if(e.key==='Enter'&&S.playing&&!/^(BUTTON|SUMMARY|A)$/.test(t)&&!$('nextBottom').classList.contains('hidden')){e.preventDefault();nextCh()}});
