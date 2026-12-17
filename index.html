@@ -114,6 +114,9 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .tile{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:56px;height:56px}
 @media(max-width:560px){.lv.pic{padding-left:10px}.lv .tile{position:static;transform:none;float:right;width:42px;height:42px;margin:0 0 2px 4px}}
 .nav{float:left;width:44px;height:44px;margin:-2px 8px 2px 0}.nav.big{float:none;display:block;width:84px;height:84px;margin:0 auto 2px}.hintbox::after,.coach::after{content:'';display:block;clear:both}
+.painth{margin:12px 0 6px;font-size:15px}.painth small{font-weight:600;color:#5a6390;font-size:12px}
+.paints{display:flex;flex-wrap:wrap;gap:6px}.paints button{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px 4px 6px;border-radius:999px;border:2px solid #d9def5;background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.paints button[aria-pressed=true]{border-color:#4b57d6;box-shadow:0 0 0 2px #4b57d633}.paints button:disabled{opacity:.6;cursor:default}.paints i{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0002}
 .today{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:stretch}.today>button{flex:1 1 200px;min-height:48px}.today .dd-btn{flex:2 1 260px}
 .cmore{border:0;background:none;color:#3b3f9a;font-weight:800;padding:2px 4px;cursor:pointer;text-decoration:underline;font:inherit;font-size:14px}
 .guidehand{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%)}.guidehand i{display:block;width:46px;height:46px;border-radius:50%;border:4px solid #f7c968;box-shadow:0 0 14px #f7c968;animation:gpulse 1.1s ease-in-out infinite}
@@ -195,6 +198,7 @@ table.skill{margin:10px auto 4px;border-collapse:collapse;font-size:.95rem;text-
 <details class="card side" id="journey"><summary>🧭 Pilot Log <span class="badge" id="jChip" style="margin-left:auto;margin-right:6px">Level 1</span></summary><div class="body">
  <div class="xprow"><span id="lvl">Level 1</span><div class="track"><div class="fill" id="xpFill"></div></div><span id="xpTxt">0 / 100 XP</span></div>
  <div class="badges" id="badges"></div>
+ <h4 class="painth">🎨 Ship paint <small>new colors unlock as you level up</small></h4><div class="paints" id="paints" role="group" aria-label="Ship paint"></div>
  <div class="opts"><button type="button" class="dd-btn-quiet" id="sndBtn" aria-pressed="true">🔊 Sound</button><button type="button" class="dd-btn-quiet" id="resetBtn">Reset progress</button></div></div></details>
 <details class="card side" id="videoPanel"><summary>🎥 Learn with Dr. Dan</summary><div class="body"><div class="vidcard" id="vidCard"></div><div class="vwrap"><iframe id="player" title="Dr. Dan video" loading="lazy" allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe></div></div></details>
 </div></div>
@@ -780,10 +784,10 @@ const BADGES=[['first','⭐ First Star','Star a chiral carbon',j=>j.tags>=1],['t
  ['school','🎓 Flight School','Finish every 3B lesson',j=>LEARN.filter(l=>!l.beyond).every(l=>j.learn[l.id])],['ace','🏆 Ace','3 stars on 5 missions',j=>Object.values(j.mis).filter(s=>s>=3).length>=5],
  ['all','🌌 Deep Space','Clear every 3B mission',j=>MISSIONS.filter(l=>!l.beyond).every(l=>j.mis[l.id])],['hyper','⏱️ Hyperdrive','3 stars in Hyperdrive',j=>j.test>=3],
  ['light','🔦 Light Bender','10 polarimeter tubes right',j=>j.pols>=10],['fix','🔁 Comeback','Fix 5 molecules you missed',j=>j.fixed>=5],['swap','🔄 Swap Master','Make 10 molecules right by swapping groups',j=>j.swaps>=10],['fmove','✋ Fischer Juggler','10 Fischer moves called right',j=>j.fms>=10],['ring','💍 Ring Reader','Call α or β right 10 times',j=>j.anos>=10],['day3','🔥 Daily Pilot','Daily Flight 3 days in a row',j=>(j.day&&j.day.best||0)>=3],['day7','🌠 Week Flyer','Daily Flight 7 days in a row',j=>(j.day&&j.day.best||0)>=7],['s10','🔥 On Fire','10 right in a row',j=>j.best>=10],['rs','🔢 Priority Pro','10 R/S calls (beyond 3B)',j=>j.rs>=10]];
-function renderJ(){const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
+function renderJ(){renderPaints();const l=Math.floor(J.xp/100)+1,i=J.xp%100;$('jChip').textContent=`Level ${l} • ${J.xp} XP`;$('lvl').textContent='Level '+l;$('xpFill').style.width=i+'%';$('xpTxt').textContent=i+' / 100 XP';
  $('badges').innerHTML=BADGES.filter(b=>b[0]!=='rs'||beyond()||J.badges.rs).map(([id,t,d])=>`<div class="bdg ${J.badges[id]?'got':''}">${ART_TODO[id]?`<span class="bemo" aria-hidden="true">${ART_TODO[id]}</span>`:`<img src="assets/badge-${id}.webp" alt="" width="44" height="44">`}<span><b>${t.replace(/^\S+\s/,'')}</b>${d}</span></div>`).join('')}
 function badgeCheck(){BADGES.forEach(([id,t,,ok])=>{if(!J.badges[id]&&ok(J)){J.badges[id]=1;toast('Badge earned: '+t)}});saveJ();renderJ()}
-function award(xp){const before=Math.floor(J.xp/100);J.xp+=xp;if(Math.floor(J.xp/100)>before)toast('Level up!');badgeCheck()}
+function award(xp){const before=Math.floor(J.xp/100);J.xp+=xp;if(Math.floor(J.xp/100)>before){const lv=lvOf(),np=PAINTS.find(p=>p.lv===lv);toast(np?`Level up! New ship paint: ${np.t} 🎨 (Pilot Log)`:lv===TRAIL_LV?'Level up! ✨ Star trail unlocked':'Level up!')}badgeCheck()}
 /* ---------- stats ---------- */
 function stats(){const hull=Math.max(0,3-S.misses);[['nCorrect',S.correct],['nStreak',S.streak],['nHull',!helps()?'—':'🛡️'.repeat(hull)+'▫️'.repeat(3-hull)]].forEach(([id,v])=>{const e=$(id);if(e.textContent!==String(v)){e.textContent=v;const p=e.parentElement;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}})}
 function ddLog(ok,slip){try{const c=S.ch;if(!c||c.logged)return;c.logged=1;if(!window.ddTrack)return;
@@ -810,6 +814,22 @@ const Q={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]
   else{const s=Math.sqrt(1+m[2][2]-m[0][0]-m[1][1])*2;w=(m[1][0]-m[0][1])/s;x=(m[0][2]+m[2][0])/s;y=(m[1][2]+m[2][1])/s;z=s/4}return Q.norm([w,x,y,z])}};
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=f>0?(v=>v+(255-v)*f):(v=>v*(1+f));return `rgb(${m(r)|0},${m(g)|0},${m(b)|0})`};
 /* painted art (ART-BRIEF.md); the code drawing stays as the fallback until each picture loads */
+/* 🎨 ship paint: each color unlocks at a level (100 XP a level); the ship picture is recolored once, keeping its shading */
+const PAINTS=[{id:'gold',t:'Gold',c:'#f7c968',lv:1},{id:'coral',t:'Coral',c:'#ff7d73',lv:2},{id:'mint',t:'Mint',c:'#5fd3a0',lv:3},{id:'sky',t:'Sky',c:'#5aa6dc',lv:4},
+ {id:'violet',t:'Violet',c:'#9b7cf0',lv:6},{id:'rose',t:'Rose',c:'#f27bc0',lv:8},{id:'chrome',t:'Mirror chrome',c:'#c9d1e6',lv:10,gray:1},{id:'nebula',t:'Nebula',c:'linear-gradient(135deg,#2ec4c4,#7c6cf0,#ff5fae)',lv:12,grad:['#2ec4c4','#7c6cf0','#ff5fae']}];
+const TRAIL_LV=5;
+const lvOf=()=>Math.floor(J.xp/100)+1,paintOf=()=>PAINTS.find(p=>p.id===J.paint&&p.lv<=lvOf())||PAINTS[0];
+const SHIPS={};
+function shipArt(){const p=paintOf();if(!ART.ship)return null;if(p.id==='gold')return ART.ship;if(SHIPS[p.id])return SHIPS[p.id];
+ const im=ART.ship,w=im.naturalWidth||256,h=im.naturalHeight||256,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');
+ try{x.drawImage(im,0,0,w,h);x.globalCompositeOperation=p.gray?'saturation':'hue';
+  if(p.grad){const g=x.createLinearGradient(w*.3,h*.25,w*.7,h*.75);p.grad.forEach((c,i)=>g.addColorStop(i/(p.grad.length-1),c));x.fillStyle=g}else x.fillStyle=p.gray?'#808080':p.c;
+  x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0,w,h)}catch(e){return ART.ship}
+ return SHIPS[p.id]=cv}
+function renderPaints(){const el=$('paints');if(!el)return;const lv=lvOf(),cur=paintOf();
+ el.innerHTML=PAINTS.map(p=>{const open=p.lv<=lv;return `<button type="button" data-p="${p.id}" aria-pressed="${p===cur}" ${open?'':'disabled'} title="${open?p.t:'Unlocks at level '+p.lv}"><i style="background:${p.c}"></i>${open?p.t:`🔒 Level ${p.lv}`}</button>`}).join('')+
+  `<small style="flex-basis:100%;color:#5a6390">${lv>=TRAIL_LV?'✨ Star trail is on: your ship leaves sparkles when it flies.':`✨ Star trail unlocks at level ${TRAIL_LV}.`}</small>`;
+ el.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{J.paint=b.dataset.p;saveJ();renderPaints();if(STG.ctx&&!STG.raf)draw(performance.now()/1000)})}
 const ART={};['ship','bg-tag','bg-gate','bg-dock','bg-light','bg-beyond'].forEach(k=>{const im=new Image();im.onload=()=>{ART[k]=im;if(STG.ctx&&!STG.raf)draw(performance.now()/1000)};im.src='assets/'+k+'.webp'});
 const STG={cv:null,ctx:null,w:0,h:0,dpr:1,slots:[],fx:[],ship:{x:0,y:0,s:1,a:0,vis:1},anim:null,spin:!RM,raf:0,last:0,low:false,frames:[],drag:null,reticle:-1,stars:[],tween:null};
 function stageInit(){STG.cv=$('cv');STG.ctx=STG.cv.getContext('2d');
@@ -856,8 +876,8 @@ function draw(T){const c=STG.ctx,w=STG.w,h=STG.h;c.clearRect(0,0,w,h);
  if(STG.fm)drawFm(c);
  drawShip(c,T);guidePlace()}
 /* the ship and its mirror image face each other across the Mirror Gate: the coral stripe is on one wing only, so the ship is chiral too */
-function mirrorShips(c,x,y){if(!ART.ship||STG.w<420)return;const z=26;c.save();c.globalAlpha=.9;c.translate(x-22,y);c.rotate(Math.PI/2);c.drawImage(ART.ship,-z/2,-z/2,z,z);c.restore();
- c.save();c.globalAlpha=.9;c.translate(x+22,y);c.scale(-1,1);c.rotate(Math.PI/2);c.drawImage(ART.ship,-z/2,-z/2,z,z);c.restore()}
+function mirrorShips(c,x,y){const shp=shipArt();if(!shp||STG.w<420)return;const z=26;c.save();c.globalAlpha=.9;c.translate(x-22,y);c.rotate(Math.PI/2);c.drawImage(shp,-z/2,-z/2,z,z);c.restore();
+ c.save();c.globalAlpha=.9;c.translate(x+22,y);c.scale(-1,1);c.rotate(Math.PI/2);c.drawImage(shp,-z/2,-z/2,z,z);c.restore()}
 function drawSlot(c,s,T){const P=project(s),g=s.M.g,mk=s.mk,items=[],keep=s.fischer?new Set([s.fischer.c,...adj(g)[s.fischer.c].map(e=>e.k)]):null;
  g.a.forEach((a,i)=>items.push([P[i].z,0,i]));g.b.forEach((b,i)=>items.push([(P[b.i].z+P[b.j].z)/2-.02,1,i]));items.sort((x,y)=>x[0]-y[0]);
  for(const [,kind,i] of items){if(keep)c.globalAlpha=(kind===1?keep.has(g.b[i].i)&&keep.has(g.b[i].j):keep.has(i))?1:.28;if(kind===1){const b=g.b[i],A=P[b.i],B=P[b.j],dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,lw=Math.max(2,s.k*.11*(A.p+B.p)/2),off=b.o>1?lw*.9:0;
@@ -889,10 +909,15 @@ function shipHome(){const t=document.querySelector('#play .turns'),cv=document.g
  if(t&&cv){const L=t.getBoundingClientRect().left-cv.getBoundingClientRect().left;if(L>0)x=Math.min(x,L-30)}return {x:Math.max(30,x),y:STG.h-24}}
 function drawShip(c,T){const sh=STG.ship;if(!sh.vis||!S.playing||STG.slots.length===2||S.ch&&(S.ch.k==='pol'||S.ch.k==='fm'))return;const home=shipHome();const x=STG.anim?sh.x:home.x,y=STG.anim?sh.y:home.y,s=STG.anim?sh.s:1,a=STG.anim?sh.a:0;
  c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);const fl=RM?1:.75+.25*Math.sin(T*30);
- if(ART.ship){const z=40;c.drawImage(ART.ship,-z/2,-z/2,z,z);c.restore();return}
+ const shp=shipArt();if(shp){const z=40;c.drawImage(shp,-z/2,-z/2,z,z);c.restore();drawTrail(c,T);return}
  c.fillStyle='#ff8a5c';c.beginPath();c.moveTo(-5,10);c.lineTo(0,10+12*fl);c.lineTo(5,10);c.fill();
- c.fillStyle='#f7c968';c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-16);c.lineTo(11,10);c.lineTo(0,6);c.lineTo(-11,10);c.closePath();c.fill();c.stroke();
- c.fillStyle='#5aa6dc';c.beginPath();c.arc(0,-3,3.5,0,7);c.fill();c.restore()}
+ c.fillStyle=paintOf().grad?paintOf().grad[1]:paintOf().c;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-16);c.lineTo(11,10);c.lineTo(0,6);c.lineTo(-11,10);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#5aa6dc';c.beginPath();c.arc(0,-3,3.5,0,7);c.fill();c.restore();drawTrail(c,T)}
+/* ✨ star trail (level 5+): sparkles left behind while the ship flies */
+function drawTrail(c,T){const tr=STG.trail||(STG.trail=[]);if(RM||lvOf()<TRAIL_LV)return;const sh=STG.ship;
+ if(STG.anim&&sh.vis){const l=tr[tr.length-1];if(!l||Math.hypot(l.x-sh.x,l.y-sh.y)>6)tr.push({x:sh.x,y:sh.y,t:T})}
+ while(tr.length&&T-tr[0].t>.6)tr.shift();if(!tr.length)return;const p=paintOf(),col=p.grad?p.grad[1]:p.id==='gold'?'#ffe08a':p.c;
+ c.save();tr.forEach(q=>{const a=1-(T-q.t)/.6;c.globalAlpha=a*.9;c.fillStyle=col;c.beginPath();c.arc(q.x,q.y,1.5+3*a,0,7);c.fill()});c.restore()}
 /* fly the ship to atom i of slot s, then run done() */
 function fly(s,i,done){if(RM){done();return}const home=shipHome(),p=s.pos[i]||{x:home.x,y:home.y},cx=(home.x+p.x)/2+(p.x-home.x)*.2,cy=Math.min(home.y,p.y)-40;
  sfx('fly');STG.anim={t:0,d:.5,step(t){const e=ease(t),u=1-e;const x=u*u*home.x+2*u*e*cx+e*e*p.x,y=u*u*home.y+2*u*e*cy+e*e*p.y;const dx=2*u*(cx-home.x)+2*e*(p.x-cx),dy=2*u*(cy-home.y)+2*e*(p.y-cy);
@@ -908,7 +933,10 @@ function pDown(e){if(!S.playing)return;ac();const [x,y]=evXY(e);STG.drag={x,y,x0
 function pMove(e){const d=STG.drag;if(!d||d.id!==e.pointerId)return;const [x,y]=evXY(e),dx=x-d.x,dy=y-d.y;if(!d.moved&&Math.hypot(x-d.x0,y-d.y0)<7)return;d.moved=true;d.x=x;d.y=y;
  const rot=Q.mul(Q.axis([0,1,0],dx*.011),Q.axis([1,0,0],dy*.011));(STG.slots.length===2?[d.slot]:STG.slots).forEach(s=>s.q=Q.norm(Q.mul(rot,s.q)));STG.tween=null;if(!STG.raf)draw(performance.now()/1000);onTurn()}
 function pUp(e){const d=STG.drag;STG.drag=null;if(!d)return;if(!d.moved){const [x,y]=evXY(e);const hit=pickAtom(x,y);if(hit)onAtom(hit.s,hit.i)}else kick()}
-function pickAtom(x,y){let best=null;STG.slots.forEach(s=>s.pos.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y),lim=Math.max(p.r+4,20);if(d<=lim){const sc=d/lim-p.z*.08;if(!best||sc<best.sc)best={s,i,sc}}}));return best}
+const COARSE=matchMedia('(pointer:coarse)').matches;
+function pickAtom(x,y){let best=null;const k=S.ch&&S.ch.k,cOnly=['tag','dock','ano','pol'].includes(k)&&!(k==='ano'&&S.ch.phase!=='go');
+ STG.slots.forEach(s=>s.pos.forEach((p,i)=>{const isC=s.M.g.a[i].el==='C',d=Math.hypot(p.x-x,p.y-y),lim=COARSE?Math.max(p.r+(isC&&cOnly?18:10),isC&&cOnly?34:26):Math.max(p.r+4,20);
+  if(d<=lim){const sc=d/lim-p.z*.08+(cOnly&&!isC?.6:0);if(!best||sc<best.sc)best={s,i,sc}}}));return best}
 /* keyboard on the stage: arrows turn, N / P move the dashed ring over the carbons, Enter or Space flies there */
 function keyStage(e){if(!S.playing||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,lk=k.toLowerCase(),c=S.ch,s=c&&c.k==='swap'?STG.slots[1]:STG.slots[0];
  const click=id=>{const b=$(id);if(b&&!b.hidden&&!b.disabled&&b.offsetParent){e.preventDefault();b.click();return true}};
@@ -1099,8 +1127,8 @@ function rsCall(c,b){if(c.phase!=='call')return;const s=STG.slots[0],M=s.M,truth
 /* ---------- 🔄 Swap Bay: swap two groups on the ★ carbon ---------- */
 function setupSwap(c){const [sa,sb]=STG.slots,ci=sa.M.cc[0];c.center=ci;c.swaps=0;c.sel=null;c.want=c.b?'same':'mirror';c.startSame=!c.b||relation(c.a,c.b).rel==='Identical';[sa,sb].forEach(x=>x.mk.star[ci]=1);
  $('task').innerHTML=c.want==='mirror'?`Make the <b>mirror image</b> of the target (left). Tap two groups on the ★ carbon of <b>your</b> molecule (right) to swap them, then press <b>Done</b>.<small>${esc(showName(c.a))} · tap a group, then the group to trade places with</small>`:`Make your molecule (right) <b>identical</b> to the target (left). Swap groups on the ★ carbon if you need to (or don’t), then press <b>Done</b>.<small>${esc(showName(c.a))} · turn both to compare</small>`;
- $('answers').innerHTML=`<div class="swapcount" id="swapN" aria-live="polite">Swaps: 0</div><div class="actions"><button type="button" class="btn dd-btn" id="doneBtn">✓ Done</button><button type="button" class="dd-btn-quiet" id="resetBtn">↺ Start over</button>${helps()?'<button type="button" class="dd-btn-quiet" id="lineBtn">🪞 Line them up</button>':''}</div>`;
- $('doneBtn').onclick=()=>swapDone(c);$('resetBtn').onclick=()=>swapReset(c);if($('lineBtn'))$('lineBtn').onclick=()=>{if(c.phase!=='go'||STG.swapAnim)return;S.hintN++;const same=swapSame(c);swapLine(c,same,()=>fbSay('info',`🪞 Lined up. At the ★ carbon your molecule is ${same?'<b>the same</b> as the target (green ring)':'<b>flipped</b> (dashed coral ring): the mirror image'}.`))}}
+ $('answers').innerHTML=`<div class="swapcount" id="swapN" aria-live="polite">Swaps: 0</div><div class="actions"><button type="button" class="btn dd-btn" id="doneBtn">✓ Done</button><button type="button" class="dd-btn-quiet" id="swapResetBtn">↺ Start over</button>${helps()?'<button type="button" class="dd-btn-quiet" id="lineBtn">🪞 Line them up</button>':''}</div>`;
+ $('doneBtn').onclick=()=>swapDone(c);$('swapResetBtn').onclick=()=>swapReset(c);if($('lineBtn'))$('lineBtn').onclick=()=>{if(c.phase!=='go'||STG.swapAnim)return;S.hintN++;const same=swapSame(c);swapLine(c,same,()=>fbSay('info',`🪞 Lined up. At the ★ carbon your molecule is ${same?'<b>the same</b> as the target (green ring)':'<b>flipped</b> (dashed coral ring): the mirror image'}.`))}}
 const swapSame=c=>{const [sa,sb]=STG.slots;return rsLabel(sa.M.g,sa.M.P,c.center)===rsLabel(sb.M.g,sb.M.P,c.center)};
 function swapAtom(c,s,i){if(c.phase!=='go'||STG.swapAnim)return;const sb=STG.slots[1];
  if(s!==sb){fbSay('info',`That is the <b>target</b>. Swap groups on <b>your</b> molecule (${STG.vert?'bottom':'right'}).`);return}
@@ -1115,11 +1143,11 @@ function swapLine(c,same,done){const [sa,sb]=STG.slots,heavy=sa.M.g.a.map((a,i)=
  tweenTo([[sb,sb.q,target]],.8,()=>{const m=same?{c:'#7ee2a8'}:{c:'#ff7d73',dash:1};[sa,sb].forEach(x=>{x.mk.ring[c.center]=m;x.mk.lab[c.center]=same?'✓ same':'⇄ flipped'});redraw();done&&done()})}
 function swapWhy(c,same){const n=c.swaps;return `${n?`${n} swap${n===1?'':'s'}`:'No swaps'}: ${n%2?'an <b>odd</b> number of swaps flips the ★ carbon':'an <b>even</b> number of swaps (or none) keeps the ★ carbon as it was'}${c.startSame?'':' (yours started as the mirror image)'}, so your molecule ${same?'<b>matches</b> the target':'is the <b>mirror image</b> (enantiomer) of the target'}. Swapping <b>any two groups</b> on a chiral carbon makes its mirror image; a second swap undoes it.`}
 function swapDone(c){if(c.phase!=='go'||STG.swapAnim)return;const same=swapSame(c),good=c.want==='mirror'?!same:same,n=c.swaps;
- if(good){scoreUp();c.phase='done';$('resetBtn').remove();J.swaps++;saveJ();badgeCheck();swapLine(c,same);finishCh(swapWhy(c,same));return}
+ if(good){scoreUp();c.phase='done';$('swapResetBtn').remove();J.swaps++;saveJ();badgeCheck();swapLine(c,same);finishCh(swapWhy(c,same));return}
  miss('swap-'+(n%2?'odd':'even'),`🔎 After ${n} swap${n===1?'':'s'}, your molecule is ${same?'<b>the same as</b>':'the <b>mirror image</b> of'} the target. ${c.want==='mirror'?'One swap (or any odd number) makes the mirror image.':c.startSame?'Zero or two swaps keep it the same.':'It started as the mirror image, so one swap puts it back.'} Keep going, or tap ↺ Start over.`);revealFb()}
 function swapShow(c){const s=STG.slots[1],g=s.M.g;s.M.P=c.base.map(p=>p.slice());c.swaps=0;s.mk.ring={};s.mk.lab={};
  if(c.want==='mirror'||!c.startSame){const ns=adj(g)[c.center].map(e=>e.k);s.M.P=swapGroups(g,s.M.P,c.center,ns[0],ns[1]);c.swaps=1}
- $('swapN').textContent='Swaps: '+c.swaps;c.phase='done';$('resetBtn').remove();const same=swapSame(c);swapLine(c,same);finishCh(swapWhy(c,same),true)}
+ $('swapN').textContent='Swaps: '+c.swaps;c.phase='done';$('swapResetBtn').remove();const same=swapSame(c);swapLine(c,same);finishCh(swapWhy(c,same),true)}
 
 /* ---------- ✋ Fischer Moves: the right projection is the left one after a move ---------- */
 function setupFm(c){const M=M_(c.a),x=fmCross(M),y=fmApply(x,c.op);c.same=fmSame(x,y);STG.fm={x,y,op:c.op,k:0};
@@ -1354,7 +1382,7 @@ ddLabView(['practice']);
 const TOUR_STEPS=[...(COURSES.length>1?[['#coursePick','Organic majors: pick Beyond 3B for R/S.']]:[]),['#modes','Modes go in order: Flight School, then Missions, then Hyperdrive. Molecules you miss come back in 🔁 Fix my mistakes.'],['#today','▶ Continue picks up where you stopped. ☀️ Daily Flight: 3 quick ones a day; play on back-to-back days for a 🔥 streak. 🔁 Review: molecules you missed that are due again today.'],['#coach','Each lesson starts with one rule. More ▸ shows the rest; 📋 shows how we solve it in class.'],
  ['#stage','Drag to turn the molecule. Tap a carbon and your ship flies there to check it. Keyboard: click here, then arrows turn, N/P pick a carbon, Enter flies.'],['.turns','⏸ stops the spin. ⟲ ⟳ ⤓ turn the molecule.'],['#answers','Star flights: press Done when every chiral carbon has a ★. Mirror Gates: pick how the two molecules are related (🪞 Line them up helps). Fischer Dock: pick D or L. Polarimeter: pick what the light does. Swap Bay: tap two groups to swap them, then Done (↺ Start over resets). Fischer Moves: same molecule or mirror image (▶ Replay shows the move again). Ring sugars: dock on the anomeric carbon, then pick α or β.'],
  ['.stats','Each miss costs a shield. Shields left at the end = stars.'],
- ['#btnRow','💡 Hint shows where to look. 👀 Show answer earns no star.'],['#backBtn','↩ Map goes back to the list of lessons or missions.'],['#refPanel','🧠 Reference: every rule on one card, plus the keyboard keys.'],['#journey','Your XP, level and badges.'],['#videoPanel','🎥 Dr. Dan explains the skill you are on.']];
+ ['#btnRow','💡 Hint shows where to look. 👀 Show answer earns no star.'],['#backBtn','↩ Map goes back to the list of lessons or missions.'],['#refPanel','🧠 Reference: every rule on one card, plus the keyboard keys.'],['#journey','Your XP, level and badges. 🎨 Ship paint: pick a color for your ship; new colors (and a ✨ star trail) unlock as you level up.'],['#videoPanel','🎥 Dr. Dan explains the skill you are on.']];
 if(window.ddTour)ddTour.init({id:'chiralitypilot',button:'#tourSlot',steps:TOUR_STEPS,auto:()=>false,isNew:()=>!J.xp&&!J.correct&&!params.get('mode')&&!params.get('mol')&&params.get('view')!=='lab'});
 /* 📺 Present to class (present.js): text questions about chiral-carbon counts and pair relations */
 function cgpMake(n){const out=[],seen=new Set(),ids=Object.keys(MOL).filter(id=>beyond()||!MOL[id].meso);
