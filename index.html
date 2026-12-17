@@ -117,6 +117,14 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .painth{margin:12px 0 6px;font-size:15px}.painth small{font-weight:600;color:#5a6390;font-size:12px}
 .paints{display:flex;flex-wrap:wrap;gap:6px}.paints button{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px 4px 6px;border-radius:999px;border:2px solid #d9def5;background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .paints button[aria-pressed=true]{border-color:#4b57d6;box-shadow:0 0 0 2px #4b57d633}.paints button:disabled{opacity:.6;cursor:default}.paints i{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0002}
+.secbar{border:2px solid #b9e3d3;background:linear-gradient(150deg,#fff,#eafaf3);border-radius:16px;padding:10px 12px;margin:0 0 12px}
+.secbar h3{margin:0 0 8px;font-size:16px}.secbar h3 small{display:block;font-weight:600;font-size:13px;color:#3d6b5b}.secbar .row{display:flex;flex-wrap:wrap;gap:8px}
+.secbar a{align-self:center;font-weight:800;color:#1f6f57}
+.lv .sec{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:#e3f5ee;color:#1f6f57;font-size:11px}.lv .sec.x{background:#f1edff;color:#5b4bb0}
+.secf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:13px;font-weight:800;color:#3d4670}
+.secf button{min-height:36px;padding:2px 12px;border-radius:999px;border:2px solid #d9def5;background:#fff;font:inherit;cursor:pointer}.secf button[aria-pressed=true]{border-color:#1f8a70;background:#e3f5ee;color:#1f6f57}
+.map .lv.dim{opacity:.35}
+#modeSub a{color:inherit;font-weight:800}
 .today{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:stretch}.today>button{flex:1 1 200px;min-height:48px}.today .dd-btn{flex:2 1 260px}
 .cmore{border:0;background:none;color:#3b3f9a;font-weight:800;padding:2px 4px;cursor:pointer;text-decoration:underline;font:inherit;font-size:14px}
 .guidehand{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%)}.guidehand i{display:block;width:46px;height:46px;border-radius:50%;border:4px solid #f7c968;box-shadow:0 0 14px #f7c968;animation:gpulse 1.1s ease-in-out infinite}
@@ -170,6 +178,7 @@ table.skill{margin:10px auto 4px;border-collapse:collapse;font-size:.95rem;text-
  <li><b>Drag</b> the molecule (or use the arrow keys) to turn it. <b>Tap</b> a carbon to fly your ship to it.</li>
  <li>Wrong tags never end a flight: read why, then keep going. <b>👀 Show answer</b> earns no star.</li>
  <li>⏸ stops the slow spin. Phones: keep the molecule small by turning it, not pinching.</li></ul></details></div>
+<div class="secbar" id="secBar" hidden></div>
 <div class="today" id="today" hidden></div>
 <nav class="modes dd-modes-wide" id="modes" aria-label="Choose a mode"></nav>
 <div class="main">
@@ -972,13 +981,15 @@ function buildCourses(){if(COURSES.length<2){$('coursePick').innerHTML='';return
  $('coursePick').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.course=b.dataset.c;ui.course=S.course;saveUI();buildCourses();buildRef();renderJ();showMap()})}
 function buildRef(){$('refBody').innerHTML=[...REFERENCE,...(beyond()?REF_BEYOND:[])].map(([t,d])=>`<div class="refcard"><b>${t}</b><div>${d}</div></div>`).join('')}
 /* the map: lessons, missions or the Hyperdrive start */
-function showMap(){stopPlay();const m=MODES.find(x=>x.id===S.mode);$('modeTitle').innerHTML=`${m.icon} ${m.title}<small id="modeSub">${S.mode==='learn'?'Pick a lesson. Each one teaches one skill.':S.mode==='missions'?'Pick a mission. Fewer misses = more stars.':`${beyond()?10:8} mixed challenges, timed, no hints.`}</small>`;
+function showMap(){stopPlay();if(window.renderSecBar&&$('secBar'))renderSecBar();const m=MODES.find(x=>x.id===S.mode);$('modeTitle').innerHTML=`${m.icon} ${m.title}<small id="modeSub">${S.mode==='learn'?'Pick a lesson. Each one teaches one skill.':S.mode==='missions'?'Pick a mission. Fewer misses = more stars.':`${beyond()?10:8} mixed challenges, timed, no hints.`}</small>`;
  $('backBtn').hidden=true;let h='';
- if(S.mode==='learn')h=`<div class="map">${lessons().map((l,i)=>`<button type="button" class="lv ${l.beyond?'beyond':''}" data-i="${i}"><span class="n">Lesson ${i+1}${l.beyond?' · beyond 3B':''}</span><b>${l.t}</b><span class="st">${J.learn[l.id]?'✓ done':'<i>○</i>'}</span></button>`).join('')}</div>`;
- else if(S.mode==='missions')h=`<div class="map">${missions().map((l,i)=>{const st=J.mis[l.id]||0;return `<button type="button" class="lv pic ${l.beyond?'beyond':''}" data-i="${i}">${ART_TODO[l.id]?`<span class="tile emo" aria-hidden="true">${ART_TODO[l.id]}</span>`:`<img class="tile" src="assets/tile-${l.id}.webp" alt="" width="56" height="56">`}<span class="n">Mission ${i+1}${l.beyond?' · R/S':''}</span><b>${l.t}</b><small>${l.ch.length} challenges · ${kinds(l)}</small><span class="st" aria-label="${st} of 3 stars">${'★'.repeat(st)}<i>${'★'.repeat(3-st)}</i></span></button>`}).join('')}</div>`;
+ if(S.mode==='learn')h=`<div class="map">${lessons().map((l,i)=>`<button type="button" class="lv ${l.beyond?'beyond':''}" data-i="${i}"><span class="n">Lesson ${i+1}${l.beyond?' · beyond 3B':''} ${secChip(l)}</span><b>${l.t}</b><span class="st">${J.learn[l.id]?'✓ done':'<i>○</i>'}</span></button>`).join('')}</div>`;
+ else if(S.mode==='missions')h=`<div class="map">${missions().map((l,i)=>{const st=J.mis[l.id]||0;return `<button type="button" class="lv pic ${l.beyond?'beyond':''}" data-i="${i}">${ART_TODO[l.id]?`<span class="tile emo" aria-hidden="true">${ART_TODO[l.id]}</span>`:`<img class="tile" src="assets/tile-${l.id}.webp" alt="" width="56" height="56">`}<span class="n">Mission ${i+1}${l.beyond?' · R/S':''} ${secChip(l)}</span><b>${l.t}</b><small>${l.ch.length} challenges · ${kinds(l)}</small><span class="st" aria-label="${st} of 3 stars">${'★'.repeat(st)}<i>${'★'.repeat(3-st)}</i></span></button>`}).join('')}</div>`;
  else h=`<div class="ov">${NAV('nav','',1)}<p style="margin:0;font-weight:800">⏱️ Hyperdrive</p><h3>${beyond()?10:8} mixed challenges</h3><p>Star chiral carbons, sort mirror pairs, dock on D or L, swap groups or move a Fischer projection, call α or β, and read the polarimeter${beyond()?', plus R/S':''}. No hints. Best: <b>${'★'.repeat(J.test)||'none yet'}</b></p><button type="button" class="btn dd-btn" id="goTest">Launch ▶</button></div>`;
+ if(S.mode!=='test'){const f=S.secF||'',ks=[...new Set((S.mode==='learn'?lessons():missions()).flatMap(L=>L.sec))].sort((a,b)=>parseFloat(a)-parseFloat(b));
+  h=`<div class="secf" role="group" aria-label="Show levels for a textbook section">📖 Textbook: <button type="button" data-f="" aria-pressed="${!f}">All</button>${ks.map(k=>`<button type="button" data-f="${k}" aria-pressed="${f===k}" title="${BOOK[k][0]}">${k}</button>`).join('')}<button type="button" data-f="x" aria-pressed="${f==='x'}">➕ Extra</button></div>`+h.replace(/class="lv ([^"]*)" data-i="(\d+)"/g,(m,c,i)=>`class="lv ${c}${secOK((S.mode==='learn'?lessons():missions())[+i],f)?'':' dim'}" data-i="${i}"`)}
  if(S.mode!=='learn'&&fixDue().length)h=`<div class="fixbar">${fixBtn('fixGo')}<small>Molecules you missed come back here until you get them right twice.</small></div>`+h;
- $('qArea').innerHTML=h;if($('fixGo'))$('fixGo').onclick=startFix;$('qArea').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const L=(S.mode==='learn'?lessons():missions())[+b.dataset.i];startLevel(L,+b.dataset.i)});
+ $('qArea').innerHTML=h;if($('fixGo'))$('fixGo').onclick=startFix;$('qArea').querySelectorAll('.secf button').forEach(b=>b.onclick=()=>{S.secF=b.dataset.f;showMap()});$('qArea').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const L=(S.mode==='learn'?lessons():missions())[+b.dataset.i];startLevel(L,+b.dataset.i)});
  if($('goTest'))$('goTest').onclick=startTest;stats();renderToday()}
 function kinds(l){const k=new Set(l.ch.map(s=>parseCh(s).k));return [...k].map(x=>({tag:'★ stars',gate:'🪞 gates',dock:'⚓ docks',pol:'🔦 light',swap:'🔄 swaps',fm:'✋ Fischer moves',ano:'💍 rings',rs:'🔢 R/S'}[x])).join(' · ')}
 function startLevel(L,i){S.def=L;S.lvIndex=i;S.list=L.ch.map(parseCh);begin()}
@@ -986,7 +997,7 @@ function startTest(){const pool=[...new Set(missions().flatMap(l=>l.ch))];const 
  const pickN=[['tag',2],['gate',2],['dock',1],['pol',1],[pick(['swap','fm']),1],['ano',1]].concat(beyond()?[['rs',2]]:[]);let list=pickN.flatMap(([k,n])=>byK(k).slice(0,n));list=shuf(list).slice(0,beyond()?10:8);
  S.def={id:'test',t:'Hyperdrive'};S.list=list.map(parseCh);S.testT0=Date.now();S.firstTry=0;begin()}
 function begin(){S.ci=0;S.misses=0;S.score=0;S.combo=1;S.firstTry=0;S.res=[];S.playing=true;$('qArea').innerHTML='';$('play').classList.remove('hidden');$('backBtn').hidden=false;
- $('modeTitle').innerHTML=`${S.def.daily?'':MODES.find(m=>m.id===S.mode).icon+' '}${esc(S.def.t)}<small id="modeSub">${S.def.daily?'3 quick ones, new every day':S.mode==='learn'?'Lesson':S.mode==='missions'?'Mission':'Test yourself'}</small>`;
+ $('modeTitle').innerHTML=`${S.def.daily?'':MODES.find(m=>m.id===S.mode).icon+' '}${esc(S.def.t)}<small id="modeSub">${S.def.daily?'3 quick ones, new every day':S.mode==='learn'?'Lesson':S.mode==='missions'?'Mission':'Test yourself'}${S.def.sec&&S.def.sec.length&&S.mode!=='test'?' · '+S.def.sec.map(k=>params.get('view')==='lab'?`📖 ${k}`:`<a href="${bookURL(k)}" target="_blank" rel="noopener" title="${BOOK[k][0]}">📖 ${k}</a>`).join(' '):''}</small>`;
  const learn=S.mode==='learn'&&S.def.coach;$('coach').classList.toggle('hidden',!learn);if(learn){$('coach').innerHTML=`${NAV('nav','🎓')}${shortCoach(S.def.coach,S.def.rule)}${cardHTML(S.def.card)}`;const mb=$('coach').querySelector('.cmore');if(mb)mb.onclick=()=>{const r=$('coach').querySelector('.crest');r.hidden=!r.hidden;mb.setAttribute('aria-expanded',String(!r.hidden));mb.textContent=r.hidden?'More ▸':'Less ▴'}}
  $('btnRow').classList.toggle('hidden',!helps());sizeStage();loadCh();goTop()}
 function stopPlay(){S.playing=false;STG.slots=[];STG.anim=null;STG.tween=null;$('play').classList.add('hidden');if(STG.raf>0)cancelAnimationFrame(STG.raf);STG.raf=0}
@@ -1246,6 +1257,23 @@ function drawPol(c){const p=STG.pol,r=Math.max(24,Math.min(36,STG.h*.085)),x=STG
 /* ---------- ▶ Continue, ☀️ Daily Flight, 🔁 Review: the strip under the modes ---------- */
 const pad2=n=>String(n).padStart(2,'0'),dstr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const today=()=>dstr(new Date()),yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d)};
+/* 📖 CHEM 3B textbook sections (LibreTexts book, live numbering 2026-12): which section each lesson and mission practices; [] = extra practice beyond the book */
+const BOOK={'5.5':['Introduction to Stereochemistry',597106],'8.2':['Classes of Monosaccharides',597135],'8.3':['Important Hexoses',597136],'8.4':['Cyclic Structures of Monosaccharides',597137],'10.1':['Properties of Amino Acids',597154]};
+const LSEC={four:['5.5'],skip:['5.5'],twins:['5.5'],rings:['5.5'],count:['5.5'],mirror:['5.5'],dia:['5.5'],const:['5.5'],fischer:['5.5','8.2'],sugars:['8.2','10.1'],light:['8.2'],swap:['5.5'],fmoves:[],anomer:['8.4'],prio:[],ties:[],toward:[],meso:[]};
+const MSEC={pad:['5.5'],acids:['5.5'],amino:['5.5','10.1'],rings:['5.5'],pharm:['5.5'],sugar:['5.5','8.2'],mirror:['5.5'],dia:['5.5'],mixgate:['5.5','8.3'],dock:['5.5','8.2'],dock2:['8.2','8.3'],dock3:['10.1'],light:['8.2'],swap:['5.5'],anomer:['8.4'],scent:['5.5','8.2'],clinic:['5.5','8.2'],final:['5.5','8.3','10.1'],rs1:[],rs2:[],rs3:[],rs4:[],meso:[]};
+LEARN.forEach(l=>l.sec=LSEC[l.id]||[]);MISSIONS.forEach(m=>m.sec=MSEC[m.id]||[]);
+const bookURL=k=>'https://chem.libretexts.org/@go/page/'+BOOK[k][1];
+const secChip=L=>L.sec&&L.sec.length?`<span class="sec">📖 ${L.sec.join(', ')}</span>`:`<span class="sec x">➕ extra</span>`;
+const secOK=(L,f)=>!f||(f==='x'?!(L.sec&&L.sec.length):(L.sec||[]).includes(f));
+/* ?sec=8.4: "This week in the textbook" strip with the matching lessons and missions (class pages link here) */
+const SEC_Q=(params.get('sec')||'').trim();if(BOOK[SEC_Q])S.secF=SEC_Q;
+function renderSecBar(){const el=$('secBar');if(!el)return;const k=SEC_Q;if(!BOOK[k]||params.get('view')==='lab'){el.hidden=true;return}
+ const ls=lessons(),ms=missions(),items=[];ls.forEach((L,i)=>{if(secOK(L,k))items.push({mode:'learn',i,L,lab:`🎓 Lesson ${i+1} · ${L.t}`,done:!!J.learn[L.id]})});
+ ms.forEach((L,i)=>{if(secOK(L,k))items.push({mode:'missions',i,L,lab:`🚀 Mission ${i+1} · ${L.t}`,done:(J.mis[L.id]||0)>=3,st:J.mis[L.id]||0})});
+ const done=items.filter(x=>x.done).length,show=items.map((x,j)=>j).filter(j=>!items[j].done).slice(0,3);el.hidden=false;
+ el.innerHTML=`<h3>📖 This week: Textbook ${k}<small>${BOOK[k][0]}. ${done} of ${items.length} levels done${show.length?'; next up:':' 🎉'}</small></h3><div class="row">${show.map((j,n)=>{const x=items[j];return `<button type="button" class="${n===0?'btn dd-btn':'dd-btn-quiet'}" data-j="${j}">${x.lab}${x.mode==='missions'&&x.st?` ${'★'.repeat(x.st)}`:''}</button>`}).join('')}${items.length>show.length?`<button type="button" class="dd-btn-quiet" id="secAll">📋 All ${items.length} for ${k}</button>`:''}<a href="${bookURL(k)}" target="_blank" rel="noopener">Read ${k} ↗</a></div>`;
+ el.querySelectorAll('button[data-j]').forEach(b=>b.onclick=()=>{const x=items[+b.dataset.j];S.mode=x.mode;ui.mode=x.mode;saveUI();buildModes();startLevel(x.L,x.i)});
+ if($('secAll'))$('secAll').onclick=()=>{S.secF=k;const m=items.some(x=>x.mode==='learn'&&!x.done)||!items.some(x=>x.mode==='missions')?'learn':'missions';S.mode=m;ui.mode=m;saveUI();buildModes();showMap();if(window.ddView)ddView.toQuestion($('practice'),{behavior:'auto'})}}
 function nextUp(){const ls=lessons();let i=ls.findIndex(l=>!J.learn[l.id]);if(i>=0)return {mode:'learn',i,L:ls[i],label:`Lesson ${i+1} · ${ls[i].t}`};
  const ms=missions();i=ms.findIndex(l=>(J.mis[l.id]||0)<3);if(i>=0)return {mode:'missions',i,L:ms[i],label:`Mission ${i+1} · ${ms[i].t}`};return {mode:'test',label:'Hyperdrive'}}
 const contBtnHTML=(id,cls)=>`<button type="button" class="${cls}" id="${id}">▶ Continue: ${esc(nextUp().label)}</button>`;
@@ -1258,7 +1286,7 @@ function dailyList(){const r=rng(+today().replace(/-/g,'')+(beyond()?7:0)),pool=
 function startDaily(){if(S.mode==='test'){S.mode='missions';buildModes()}S.def={id:'daily',t:'☀️ Daily Flight',daily:1};S.lvIndex=0;S.list=dailyList().map(parseCh);begin()}
 function renderToday(){const el=$('today');if(!el)return;if(!J.xp&&!J.correct){el.hidden=true;return}
  const d=dayInfo(),n=fixDue().length;el.hidden=false;
- el.innerHTML=contBtnHTML('contBtn','btn dd-btn')+`<button type="button" class="dd-btn-quiet" id="dailyBtn">☀️ Daily Flight ${d.done?'✓ done today':'· 3 quick ones'}${d.streak?` · 🔥 ${d.streak} day${d.streak>1?'s':''}`:''}</button>`+(n?`<button type="button" class="dd-btn-quiet" id="reviewBtn">🔁 ${n} due for review</button>`:'');
+ el.innerHTML=contBtnHTML('contBtn',BOOK[SEC_Q]&&params.get('view')!=='lab'?'dd-btn-quiet':'btn dd-btn')+`<button type="button" class="dd-btn-quiet" id="dailyBtn">☀️ Daily Flight ${d.done?'✓ done today':'· 3 quick ones'}${d.streak?` · 🔥 ${d.streak} day${d.streak>1?'s':''}`:''}</button>`+(n?`<button type="button" class="dd-btn-quiet" id="reviewBtn">🔁 ${n} due for review</button>`:'');
  $('contBtn').onclick=goContinue;$('dailyBtn').onclick=startDaily;if($('reviewBtn'))$('reviewBtn').onclick=startFix}
 /* a lesson's coach line: the first sentence, the rest behind More */
 function shortCoach(h,rule){if(rule)return rule+` <button type="button" class="cmore" aria-expanded="false">More ▸</button><span class="crest" hidden> ${h}</span>`;const m=h.match(/[.?!](<\/b>)? /);if(!m)return h;const i=m.index+m[0].length;if(h.length-i<25)return h;
@@ -1373,16 +1401,16 @@ function ddLabView(keep){try{if(new URLSearchParams(location.search).get('view')
 (function(){const mid=params.get('mol'),task=params.get('task')||'tag',lv=+params.get('level');
  if(mid&&MOL[mid]){const k=task==='dock'&&M_(mid).dl?'dock':task==='rs'&&beyond()?'rs':'tag';S.def={id:'one',t:showName(mid)};S.list=[parseCh(k+':'+mid)];S.lvIndex=0;begin();return}
  if(lv&&S.mode!=='test'){const list=S.mode==='learn'?lessons():missions();if(list[lv-1]){startLevel(list[lv-1],lv-1);return}}
- if(!J.xp&&!J.correct&&!params.get('mode')){S.mode='learn';buildModes();S.guide=params.get('view')==='lab'?0:1;startLevel(lessons()[0],0);return}
+ if(!J.xp&&!J.correct&&!params.get('mode')&&!BOOK[SEC_Q]){S.mode='learn';buildModes();S.guide=params.get('view')==='lab'?0:1;startLevel(lessons()[0],0);return}
  showMap()})();
-renderToday();
+renderToday();renderSecBar();
 /* a new student lands on the first flight, not on the mode list */
 if(S.guide===1)addEventListener('load',()=>setTimeout(goTop,300));
 ddLabView(['practice']);
-const TOUR_STEPS=[...(COURSES.length>1?[['#coursePick','Organic majors: pick Beyond 3B for R/S.']]:[]),['#modes','Modes go in order: Flight School, then Missions, then Hyperdrive. Molecules you miss come back in 🔁 Fix my mistakes.'],['#today','▶ Continue picks up where you stopped. ☀️ Daily Flight: 3 quick ones a day; play on back-to-back days for a 🔥 streak. 🔁 Review: molecules you missed that are due again today.'],['#coach','Each lesson starts with one rule. More ▸ shows the rest; 📋 shows how we solve it in class.'],
+const TOUR_STEPS=[...(COURSES.length>1?[['#coursePick','Organic majors: pick Beyond 3B for R/S.']]:[]),...(BOOK[SEC_Q]?[['#secBar','📖 This week in the textbook: the lessons and missions that practice this section, in order.']]:[]),['#modes','Modes go in order: Flight School, then Missions, then Hyperdrive. Molecules you miss come back in 🔁 Fix my mistakes.'],['#today','▶ Continue picks up where you stopped. ☀️ Daily Flight: 3 quick ones a day; play on back-to-back days for a 🔥 streak. 🔁 Review: molecules you missed that are due again today.'],['#coach','Each lesson starts with one rule. More ▸ shows the rest; 📋 shows how we solve it in class.'],
  ['#stage','Drag to turn the molecule. Tap a carbon and your ship flies there to check it. Keyboard: click here, then arrows turn, N/P pick a carbon, Enter flies.'],['.turns','⏸ stops the spin. ⟲ ⟳ ⤓ turn the molecule.'],['#answers','Star flights: press Done when every chiral carbon has a ★. Mirror Gates: pick how the two molecules are related (🪞 Line them up helps). Fischer Dock: pick D or L. Polarimeter: pick what the light does. Swap Bay: tap two groups to swap them, then Done (↺ Start over resets). Fischer Moves: same molecule or mirror image (▶ Replay shows the move again). Ring sugars: dock on the anomeric carbon, then pick α or β.'],
  ['.stats','Each miss costs a shield. Shields left at the end = stars.'],
- ['#btnRow','💡 Hint shows where to look. 👀 Show answer earns no star.'],['#backBtn','↩ Map goes back to the list of lessons or missions.'],['#refPanel','🧠 Reference: every rule on one card, plus the keyboard keys.'],['#journey','Your XP, level and badges. 🎨 Ship paint: pick a color for your ship; new colors (and a ✨ star trail) unlock as you level up.'],['#videoPanel','🎥 Dr. Dan explains the skill you are on.']];
+ ['#btnRow','💡 Hint shows where to look. 👀 Show answer earns no star.'],['#backBtn','↩ Map goes back to the list of lessons or missions. On the map, 📖 Textbook buttons show only the levels for one CHEM 3B textbook section.'],['#refPanel','🧠 Reference: every rule on one card, plus the keyboard keys.'],['#journey','Your XP, level and badges. 🎨 Ship paint: pick a color for your ship; new colors (and a ✨ star trail) unlock as you level up.'],['#videoPanel','🎥 Dr. Dan explains the skill you are on.']];
 if(window.ddTour)ddTour.init({id:'chiralitypilot',button:'#tourSlot',steps:TOUR_STEPS,auto:()=>false,isNew:()=>!J.xp&&!J.correct&&!params.get('mode')&&!params.get('mol')&&params.get('view')!=='lab'});
 /* 📺 Present to class (present.js): text questions about chiral-carbon counts and pair relations */
 function cgpMake(n){const out=[],seen=new Set(),ids=Object.keys(MOL).filter(id=>beyond()||!MOL[id].meso);

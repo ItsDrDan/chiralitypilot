@@ -26,10 +26,21 @@ Every molecule (72) is a SMILES string with `@`/`@@`. The page parses it, embeds
 ## Deep links
 `?mode=learn|missions|test&level=N` · `?course=28A` · `?mol=<id>&task=tag|dock|rs` (one molecule, e.g. for the textbook) · `?mute=1` · `?motion=0` (reduced motion, as with the system setting) · `?view=lab` (compact view for a textbook box: only the play card plus "Open the full game")
 
-Current version: **1.5** (2026-12-16).
+Current version: **1.6** (2026-12-16).
+- 1.6 (2026-12-16): 📖 Textbook section tags. Every lesson and mission shows its CHEM 3B textbook section (5.5 Stereochemistry, 8.2 Monosaccharides, 8.3 Hexoses, 8.4 Cyclic structures, 10.1 Amino acids; R/S, meso and Fischer moves are marked ➕ extra). The map has 📖 Textbook filter buttons, and the level heading links to the section on LibreTexts. A class page can link to `?sec=8.4` to open a "This week: Textbook 8.4" bar with the next levels for that section, a done count, an "All N" button and a link to read the section.
 - 1.5 (2026-12-16): 🎨 Ship paint in the Pilot Log: 8 colors that unlock by level (Gold, Coral L2, Mint L3, Sky L4, Violet L6, Rose L8, Mirror chrome L10, Nebula L12), drawn by recoloring the ship picture; ✨ star trail from level 5 (off with reduced motion); level-up toasts name the new paint. Bigger tap targets on touch screens: each atom answers from farther away, and when only carbons count (stars, docking, sugar rings) a tap between a carbon and an H picks the carbon. Fixed a duplicate button id (swap Start over vs Reset progress).
 - 1.4 (2026-12-16): Easier to start, reasons to come back. 👆 First flight: a new student lands on lesson 1, a pulsing hand marks the carbon to tap, then the Done button pulses (the automatic tour is off; 🧭 Tour stays one tap away). ▶ Continue (next unfinished lesson, then mission, then Hyperdrive) at the top for returning students, with ☀️ Daily Flight (3 challenges a day, the same for everyone, day streak, 🔥 Daily Pilot and 🌠 Week Flyer badges) and 🔁 "n due for review" (Fix my mistakes). Lesson coach lines show one rule, the rest behind More ▸.
 - 1.3 (2026-12-16): 🔄 Swap Bay (lesson 12 + Mirror Workshop mission), ✋ Fischer Moves (lesson 13 + Mirror Workshop), 💍 Sugar rings: anomeric carbon, α or β in a Haworth view (lesson 14 + Sugar Rings mission). New lessons come after lesson 11, so textbook links (`level=1`, `level=11`) are unchanged. 8 ring-sugar molecules (PubChem SMILES). Embed fix: each chiral center now keeps all four neighbor volumes (ring sugars had come out with a center inverted). Hyperdrive adds one swap or Fischer move and one ring. 3 method cards, 3 reference rows, 3 badges; new tiles and badges show an emoji until their art is made (ART-BRIEF section 7).
 - 1.2 (2026-12-16): 🔦 Polarimeter (optical activity, CHEM 3B textbook 8.2): lesson 11 and the Polar Lights mission, plus one tube in Scent Sector, Clinic Run, Deep Space, Hyperdrive and Meso Mirror; + or −, mirror images turn light the same amount the other way, racemic = 0°, D/L doesn't predict the sign. 🔁 Fix my mistakes rounds. Hyperdrive skill report. Keyboard play (arrows, N/P, Enter, 1–4, D, H, L, M) and screen-reader readouts. Nav the guide robot, mirrored ships at the Mirror Gate, new tile, background and 2 badges. Fixes from a fresh-eyes review: score for every right call, running Hyperdrive clock, stars = shields, Fischer Dock fades the atoms off the dock carbon, ring paths named, dashed coral rings for flipped carbons, contrast, Present questions with same-looking names skipped, wording. `?view=lab` for textbook boxes.
 - 1.1 (2026-12-16): Painted art from ART-BRIEF.md, made with ChatGPT: logo, ship sprite, 4 stage backgrounds (Star Chart, Mirror Gate, Fischer Dock, Beyond), 20 mission tiles, 11 badges (grey until earned), share picture. The canvas drawing stays as the fallback until each picture loads.
 - 1.0 (2026-12-16): First version.
+
+## Links for class pages (one per textbook section)
+
+| Section | Link |
+|---|---|
+| 5.5 Introduction to Stereochemistry | https://itsdrdan.github.io/chiralitypilot/?sec=5.5 |
+| 8.2 Classes of Monosaccharides | https://itsdrdan.github.io/chiralitypilot/?sec=8.2 |
+| 8.3 Important Hexoses | https://itsdrdan.github.io/chiralitypilot/?sec=8.3 |
+| 8.4 Cyclic Structures of Monosaccharides | https://itsdrdan.github.io/chiralitypilot/?sec=8.4 |
+| 10.1 Properties of Amino Acids | https://itsdrdan.github.io/chiralitypilot/?sec=10.1 |
