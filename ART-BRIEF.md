@@ -48,3 +48,9 @@ Same styles as sections 4 and 5 above. Until these exist the game shows an emoji
 - Badge **Boss Hunter** (same style as section 5): a friendly, original space creature (not any known game's alien) inside the badge ring. File `assets/badge-boss.webp`.
 - Remove `rxA`, `rxB`, `rxC` and `boss` from `ART_TODO` in index.html once the files exist.
 
+## 9. v1.13 pictures (still to make)
+- Mission tiles (same round style as section 4): **Paper Planes** (a paper airplane folded from a page with a wedge-and-dash drawing on it), **Line Drawings** (a pencil drawing a zigzag molecule), **Exam Day** (a clipboard with two small molecule drawings and a check box), **Mirror Workshop** (a friendly robot arm holding a molecule up to a mirror), **Diastereomer Forge** (an anvil with a glowing ★ carbon). Files `assets/tile-paA.webp`, `tile-paB.webp`, `tile-paC.webp`, `tile-flA.webp`, `tile-flB.webp`, 96 × 96.
+- Badges (same style as section 5): **Paper Pilot** (a paper airplane with a gold star) and **Isomer Builder** (a wrench crossed with a ★). Files `assets/badge-paper.webp`, `assets/badge-builder.webp`.
+- Lesson tiles are not needed (lessons use the 🎓 icon).
+- Remove `paA`, `paB`, `paC`, `flA`, `flB`, `paper` and `builder` from `ART_TODO` in index.html once the files exist.
+

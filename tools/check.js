@@ -10,12 +10,14 @@
       CHEM 3B levels never ask for R/S or meso (only the Beyond 3B levels do)
    8. the line-up fit turns a molecule back onto itself
    9. polarimeter questions: each answer kind matches the molecules (no chiral carbon, enantiomers, diastereomers, racemic pair)
+   13. paper drawings: rebuilt as 3-D points, every chiral carbon keeps its R/S; mirrored or wedge-swapped drawings flip it
+   14. build the isomer: each flip changes only its own carbon, the goal can be reached, and known results match by name
    Exit code 1 on any failure. */
 const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+const K = new Function(core + '\nreturn {paperLayout,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -79,11 +81,11 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'propS/propR': 'Enantiomers', 'ldopa/ddopa': 'Enantiomers', 'naproxen/naproxenR': 'Enantiomers', 'albR/albR': 'Identical', 'penD/penL': 'Enantiomers', 'ethSS/ethRR': 'Enantiomers', 'ketS/ketR': 'Enantiomers'};
 /* epimers: hand table of the one carbon that differs (textbook 8.2: glucose/galactose C4, glucose/mannose C2; allose = C3 epimer; erythrose/threose C2) */
 const EPI = {'glcD/galD': 4, 'glcD/manD': 2, 'glcD/alloD': 3, 'eryD/thrD_ose': 2};
-const used = new Set();
+const used = new Set(), flipChecks = [];
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
     if (c.k === 'epi'){ const e = K.epiInfo(c.a, c.b), key = c.a + '/' + c.b; if (!ok(!!e)) { bad(`${t}: ${s} is not an epimer pair`); continue; }
       if (EPI[key] == null) bad(`${t}: ${s} missing from the epimer table (computed C${e.num})`); else if (!ok(EPI[key] === e.num)) bad(`${t}: ${s} computed C${e.num}, hand table C${EPI[key]}`);
       if (!ok(K.relation(c.a, c.b).rel === 'Diastereomers')) bad(`${t}: ${s} epimers must be diastereomers`); }
@@ -98,7 +100,10 @@ for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l 
       else { const ns = K.adj(A.g)[A.cc[0]].map(e => e.k); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (!ok(!!K.swapGroups(A.g, A.P, A.cc[0], ns[i], ns[j]))) bad(`${t}: ${s} groups ${i}/${j} can't be swapped (ring)`); }
       if (c.b){ const r = K.relation(c.a, c.b).rel; if (!ok(['Identical', 'Enantiomers'].includes(r) && K.MOL[c.a].smi.replace(/@/g, '') === K.MOL[c.b].smi.replace(/@/g, ''))) bad(`${t}: ${s} start must be the same molecule or its mirror image, same skeleton (${r})`); } }
     if (c.k === 'rs' && !ok(K.mol(c.a).cc.length >= 1)) bad(`${t}: ${s} has no chiral carbon`);
-    if (c.k === 'gate'){ const r = K.relation(c.a, c.b), key = c.a + '/' + c.b;
+    if (c.k === 'pm'){ const M = K.mol(c.a); if (!ok(M.cc.length >= 1 && !M.m.ring)) bad(`${t}: ${s} needs a chiral carbon and an open chain (ring sugars belong in Haworth views)`); }
+    if (c.k === 'pg' && !ok(!K.MOL[c.a].ring && !K.MOL[c.b].ring)) bad(`${t}: ${s} paper pairs use open-chain molecules`);
+    if (c.k === 'flip') flipChecks.push([t, s, c]);
+    if (c.k === 'gate' || c.k === 'pg'){ const r = K.relation(c.a, c.b), key = c.a + '/' + c.b;
       if (!ok(K.RELS.includes(r.rel))) bad(`${t}: ${s} relation ${r.rel}`);
       if (REL[key] == null) bad(`${t}: ${s} missing from the hand table (computed ${r.rel})`); else if (!ok(REL[key] === r.rel)) bad(`${t}: ${s} computed ${r.rel}, hand table ${REL[key]}`);
       if (r.rel !== 'Constitutional isomers'){ const strip = x => K.MOL[x].smi.replace(/@/g, ''); if (!ok(strip(c.a) === strip(c.b))) bad(`${t}: ${s} stereoisomers must share one skeleton string (atom order)`); } } } }
@@ -148,6 +153,38 @@ for (const id of Object.keys(K.MOL)){ const M = K.mol(id); if (M.cc.length !== 1
     if (!ok(K.rsLabel(M.g, P1, c) !== rs0)) bad(`${id}: swapping ${i}/${j} did not flip the carbon`);
     const k = [0, 1, 2, 3].filter(x => x !== i && x !== j), P2 = K.swapGroups(M.g, P1, c, ns[k[0]], ns[k[1]]);
     if (P2 && !ok(K.rsLabel(M.g, P2, c) === rs0)) bad(`${id}: two swaps did not give the same carbon back`); } }
+
+console.log('13. Paper drawings: rebuilt as 3-D points (wedge toward you, dash away), every chiral carbon keeps its R/S; a mirrored picture or a swapped wedge/dash flips it');
+const fromPaper = (M, lay, c, o = {}) => { const g = M.g, ci = lay.idx.get(c), x = lay.wd[c], P = M.P.map(p => p.slice()), f = o.flip && o.flip[c] ? -1 : 1, mx = o.mirror ? -1 : 1; P[c] = [0, 0, 0];
+  K.adj(g)[c].forEach(e => { const n = lay.idx.get(e.k); P[e.k] = [mx * (lay.xy[n][0] - lay.xy[ci][0]), lay.xy[n][1] - lay.xy[ci][1], e.k === x.w ? .8 * f : e.k === x.d ? -.8 * f : 0]; }); return K.rsLabel(g, P, c); };
+for (const id of Object.keys(K.MOL)){ const M = K.mol(id), lay = K.paperLayout(M, M.P);
+  for (const c of M.cc){ if (!ok(!!lay.wd[c])) { bad(`${id}: no wedge/dash at chiral carbon ${c}`); continue; } const rs = K.rsLabel(M.g, M.P, c), flip = x => x === 'R' ? 'S' : 'R';
+    if (!ok(fromPaper(M, lay, c) === rs)) bad(`${id}: the drawing has carbon ${c} as ${fromPaper(M, lay, c)}, the model ${rs}`);
+    if (!ok(fromPaper(M, lay, c, {mirror: 1}) === flip(rs))) bad(`${id}: the mirrored drawing does not flip carbon ${c}`);
+    if (!ok(fromPaper(M, lay, c, {flip: {[c]: 1}}) === flip(rs))) bad(`${id}: swapping the wedge and dash does not flip carbon ${c}`);
+    if (!ok(fromPaper(M, lay, c, {mirror: 1, flip: {[c]: 1}}) === rs)) bad(`${id}: mirrored + swapped should be the same carbon (${c})`); }
+  /* the wedge is only ever drawn from its own chiral carbon */
+  const ends = new Set(); Object.entries(lay.wd).forEach(([c, x]) => [x.w, x.d].forEach(k => { const key = Math.min(+c, k) + ',' + Math.max(+c, k); if (!ok(!ends.has(key))) bad(`${id}: one bond is a wedge for two carbons`); ends.add(key); })); }
+
+console.log('14. Build the isomer: every flip changes only its carbon; the goal can be reached; known results by name');
+/* the same choice of groups as the game (flipPair): H first, then the smallest groups, never a ring bond */
+const flipPair = (M, c) => { const g = M.g, ns = K.adj(g)[c].map(e => e.k).filter(k => !K.ringOfEdge(g, c, k)), sz = k => K.branchSet(g, c, k).length;
+  const h = ns.filter(k => g.a[k].el === 'H'), rest = ns.filter(k => g.a[k].el !== 'H').sort((a, b) => sz(a) - sz(b)), two = h.concat(rest).slice(0, 2); return two.length === 2 ? two : null; };
+/* hand table: what the flips build (the game names it when the result is a molecule it knows) */
+const BUILT = {'glcD/epi4': 'galD', 'glcD/epi2': 'manD', 'glcD/ena': 'glcL', 'thrL/ena': 'thrD', 'alaL/ena': 'alaD', 'ibuS/ena': 'ibuR', 'tartRR/meso': 'tartMeso', 'dbbRR/meso': 'dbbMeso'};
+for (const [t, s, c] of flipChecks){ const M = K.mol(c.a), n = M.cc.length, m = /^epi(\d)$/.exec(c.goal);
+  if (!ok(['ena', 'dia', 'meso'].includes(c.goal) || !!m)) { bad(`${t}: ${s} unknown goal`); continue; }
+  for (const ci of M.cc){ const pr = flipPair(M, ci); if (!ok(!!pr)) { bad(`${t}: ${s} carbon ${ci} cannot be flipped`); continue; }
+    const P1 = K.swapGroups(M.g, M.P, ci, pr[0], pr[1]); if (!ok(!!P1)) { bad(`${t}: ${s} carbon ${ci} flip blocked by a ring`); continue; }
+    M.cc.forEach(cj => { const was = K.rsLabel(M.g, M.P, cj), now = K.rsLabel(M.g, P1, cj); if (!ok((cj === ci) === (was !== now))) bad(`${t}: ${s} flipping ${ci} changed carbon ${cj} wrongly`); }); }
+  if (c.goal === 'ena' && !ok(!(K.symmetric(M) && M.rs === [...M.rs].reverse().map(x => x === 'R' ? 'S' : 'R').join('')))) bad(`${t}: ${s} a meso start has no enantiomer`);
+  if (c.goal === 'dia' && !ok(n >= 2)) bad(`${t}: ${s} needs 2+ chiral carbons for a diastereomer`);
+  if (c.goal === 'meso' && !ok(K.symmetric(M) && M.rs[0] === M.rs[1])) bad(`${t}: ${s} meso goal needs a symmetric RR or SS start`);
+  if (m){ const ch = M.dl && M.dl.chain; if (!ok(!!ch && M.cc.includes(ch[+m[1] - 1]))) bad(`${t}: ${s} C${m[1]} is not a chiral carbon on the chain`); }
+  const want = BUILT[c.a + '/' + c.goal]; if (want){ let P = M.P; const list = c.goal === 'ena' ? M.cc : m ? [M.dl.chain[+m[1] - 1]] : [M.cc[0]];
+    list.forEach(ci => { const pr = flipPair(M, ci); P = K.swapGroups(M.g, P, ci, pr[0], pr[1]); });
+    const rs = M.cc.map(ci => K.rsLabel(M.g, P, ci)).join(''), W = K.mol(want), sym = K.symmetric(M);
+    if (!ok(K.constKey(W.g) === K.constKey(M.g) && (W.rs === rs || (sym && [...W.rs].reverse().join('') === rs)))) bad(`${t}: ${s} should build ${want} (${W.rs}), got ${rs}`); } }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);
