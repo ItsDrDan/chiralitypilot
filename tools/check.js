@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck};')();
+const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -329,7 +329,7 @@ for (const [id, m] of Object.entries(K.MOL)){ const g = K.parseSmiles(m.smi), zb
   const lays = M.cc.length ? ['wedge', 'dash'].map(w => K.rqLayout(M, w)) : [K.paperLayout(M, M.P)];
   lays.forEach((lay, i) => { const d3 = K.ezDesc(M, K.paperAs3D(M, lay)); if (!ok(d3 === m.ez)) bad(`${id}: paper drawing ${i} reads ${d3}`); });
   M.ez.forEach(z => { if (!ok(m.ezloc && m.ezloc[z.a] && m.ezloc[z.b] && Math.abs(m.ezloc[z.a] - m.ezloc[z.b]) === 1)) bad(`${id}: ezloc needs both C=C carbons, numbered in a row`); }); }
-[['tiglic', '2E'], ['angelic', '2Z'], ['brbutE', '2E'], ['but2Z', '2Z'], ['fumaric', '2E'], ['maleic', '2Z']].forEach(([id, w]) => { if (!ok(K.ezDesc(K.mol(id)) === w)) bad(`${id}: textbook says ${w}`); });
+[['tiglic', '2E'], ['angelic', '2Z'], ['brmepE', '2E'], ['brmepZ', '2Z'], ['brclfE', '1E'], ['brclfZ', '1Z'], ['brbutE', '2E'], ['but2Z', '2Z'], ['fumaric', '2E'], ['maleic', '2Z']].forEach(([id, w]) => { if (!ok(K.ezDesc(K.mol(id)) === w)) bad(`${id}: textbook says ${w}`); });
 { const M = K.mol('brbutE'), z = M.ez[0], ch = [z.a, z.b].map(c => K.adj(M.g)[c].map(e => e.k).find(k => M.g.a[k].el === 'C' && k !== z.a && k !== z.b && K.adj(M.g)[k].length === 4));
   const ax = K.V.norm(K.V.sub(M.P[z.b], M.P[z.a])), pp = (k, c) => { const v = K.V.sub(M.P[k], M.P[c]); return K.V.sub(v, K.V.mul(ax, K.V.dot(v, ax))); };
   if (!ok(K.V.dot(pp(ch[0], z.a), pp(ch[1], z.b)) > 0)) bad('brbutE: the two CH₃ groups should be cis (the E/Z ≠ cis/trans example)'); }
@@ -365,11 +365,26 @@ console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/tran
       const sv = K.chairSVG(id, f, {place: empty, taps: 1, locs: 1}); if (!ok(!/NaN/.test(sv) && (sv.match(/class="ptap/g) || []).length === 2 * ns.length)) bad(`${id}: build drawing needs two tap spots per group`);
       const sv2 = K.chairSVG(id, f, {place: pos, locs: 1}), sv3 = K.chairSVG(id, f, {locs: 1}); if (!ok(sv2.replace(/aria-label="[^"]*"/, '') === sv3.replace(/aria-label="[^"]*"/, ''))) bad(`${id}: the right placement must draw the same chair`); });
     const fr = K.flatRingSVG(id), up = Object.values(C.sub).filter(x => x[1] === 'u').length; if (!ok(!/NaN/.test(fr) && (fr.match(/class="pw"/g) || []).length === up && (fr.match(/class="pd"/g) || []).length === Object.keys(C.sub).length - up)) bad(`${id}: flat ring wedges/dashes`); });
+  /* read the chair (v1.22): the answer = each group's face; the bond the chair draws for it points to that face; the flat ring drawn from the answer = the textbook flat ring; blanks draw dotted stubs */
+  Object.entries(K.CHAIRS).forEach(([id, C]) => { const ns = Object.keys(C.sub), ans = {}, empty = {}; ns.forEach(n => { ans[n] = C.sub[n][1]; empty[n] = null; });
+    [false, true].forEach(f => { const g = K.chair3D(f), pos = K.chPos(id, f); ns.forEach(n => { const k = n - 1, e = pos[n] === 'ax' ? g.ax[k] : g.eq[k], z = e[2] - g.ring[k][2];
+      if (!ok((z > 0 ? 'u' : 'd') === ans[n])) bad(`${id}${f ? ' flipped' : ''}: read C${n}: the drawn bond points ${z > 0 ? 'up' : 'down'}, answer ${ans[n]}`); }); });
+    const a = K.flatRingSVG(id, {face: ans}).replace(/aria-label="[^"]*"/, ''), b = K.flatRingSVG(id).replace(/aria-label="[^"]*"/, ''); if (!ok(a === b)) bad(`${id}: flat ring from the read answer must match the textbook flat ring`);
+    const bl = K.flatRingSVG(id, {face: empty}); if (!ok(!/NaN/.test(bl) && (bl.match(/class="pblank"/g) || []).length === ns.length && !/class="p[wd]"/.test(bl))) bad(`${id}: blank flat ring`); });
+  /* the ring flip, played (v1.22): along the way every group's bond stays on its face; the start is this chair, the end the flipped chair */
+  Object.entries(K.CHAIRS).forEach(([id, C]) => [false, true].forEach(f => { const A = K.chair3D(f), B = K.chair3D(!f), p0 = K.chPos(id, f), p1 = K.chPos(id, !f);
+    for (let i = 0; i <= 10; i++){ const t = i / 10, g = K.chairBlend(f, t);
+      Object.entries(C.sub).forEach(([n, [tx, face]]) => { const k = n - 1, e = p0[n] === 'ax' ? g.ax[k] : g.eq[k], z = e[2] - g.ring[k][2], L = Math.hypot(...[0, 1, 2].map(j => e[j] - g.ring[k][j]));
+        if (!ok(z * (face === 'u' ? 1 : -1) > 0)) bad(`${id}: flip t=${t} C${n} left its face`); if (!ok(Math.abs(L - 1.1) < 1e-6)) bad(`${id}: flip t=${t} C${n} bond length ${L}`);
+        if (t === 0 && !ok(Math.hypot(...[0, 1, 2].map(j => e[j] - (p0[n] === 'ax' ? A.ax[k] : A.eq[k])[j])) < 1e-9)) bad(`${id}: flip start C${n}`);
+        if (t === 1 && !ok(Math.hypot(...[0, 1, 2].map(j => e[j] - (p1[n] === 'ax' ? B.ax[k] : B.eq[k])[j])) < 1e-9)) bad(`${id}: flip end C${n} is not the flipped chair's ${p1[n]}`); });
+      const sv = K.chairSVG(id, f, {t, locs: 1}); if (!ok(!/NaN/.test(sv))) bad(`${id}: flip drawing t=${t}`); }
+    if (!ok(Math.hypot(...[0, 1, 2].map(j => K.chairBlend(f, 1).ring[3][j] - B.ring[3][j])) < 1e-9)) bad(`${id}: flip end ring`); }));
   const T = [['mecy', 7.6, 0], ['tbu', 22.8, 0], ['cis13', 15.2, 0], ['trans13', 7.6, 7.6], ['cis12', 7.6, 7.6], ['trans12', 0, 15.2], ['cis14', 7.6, 7.6], ['trans14', 0, 15.2], ['tbuMe', 7.6, 22.8]];
   T.forEach(([id, x, y]) => { const e = [K.chStrain(id, false), K.chStrain(id, true)].sort((p, q) => p - q), w = [x, y].sort((p, q) => p - q); if (!ok(e[0] === w[0] && e[1] === w[1])) bad(`${id}: chair strains ${e}, textbook ${w}`); });
   if (!ok([false, true].some(f => Object.values(K.chPos('mentholCh', f)).every(p => p === 'eq')))) bad('menthol: one chair must have all three groups equatorial');
   if (!ok([false, true].some(f => K.chPos('tbuMe', f)[1] === 'eq' && K.chStrain('tbuMe', f) === 7.6))) bad('tbuMe: best chair = tert-butyl equatorial, methyl axial');
-  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build'].includes(c.v))) bad(`${t}: ${s} unknown question`);
+  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build', 'read'].includes(c.v))) bad(`${t}: ${s} unknown question`);
     if (!ok(!!l.beyond)) bad(`${t}: ${s} chairs are for organic majors only`); if ((c.v === 'cis' || c.v === 'same') && !ok(Object.keys((K.CHAIRS[c.a] || {sub: {}}).sub).length === 2)) bad(`${t}: ${s} needs two groups`); }); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
