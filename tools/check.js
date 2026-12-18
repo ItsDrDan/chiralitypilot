@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -85,7 +85,7 @@ const used = new Set(), flipChecks = [];
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
     if (c.k === 'epi'){ const e = K.epiInfo(c.a, c.b), key = c.a + '/' + c.b; if (!ok(!!e)) { bad(`${t}: ${s} is not an epimer pair`); continue; }
       if (EPI[key] == null) bad(`${t}: ${s} missing from the epimer table (computed C${e.num})`); else if (!ok(EPI[key] === e.num)) bad(`${t}: ${s} computed C${e.num}, hand table C${EPI[key]}`);
       if (!ok(K.relation(c.a, c.b).rel === 'Diastereomers')) bad(`${t}: ${s} epimers must be diastereomers`); }
@@ -103,6 +103,8 @@ for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l 
     if (c.k === 'pm'){ const M = K.mol(c.a); if (!ok(M.cc.length >= 1 && !M.m.ring)) bad(`${t}: ${s} needs a chiral carbon and an open chain (ring sugars belong in Haworth views)`); }
     if (c.k === 'pg' && !ok(!K.MOL[c.a].ring && !K.MOL[c.b].ring)) bad(`${t}: ${s} paper pairs use open-chain molecules`);
     if (c.k === 'flip') flipChecks.push([t, s, c]);
+    if (c.k === 'fx' || c.k === 'xf'){ const M = K.mol(c.a), fd = K.fischerData(M); if (!ok(!M.m.ring && M.cc.length >= 1 && !!fd && fd.rows.filter(r => !r.flat).length === M.cc.length)) bad(`${t}: ${s} needs an open chain whose Fischer projection shows every chiral carbon`); }
+    if (c.k === 'hw' && !ok(!!K.MOL[c.a].ring && !!K.haworthData(K.mol(c.a)))) bad(`${t}: ${s} needs a ring sugar with a Haworth view`);
     if (c.k === 'gate' || c.k === 'pg'){ const r = K.relation(c.a, c.b), key = c.a + '/' + c.b;
       if (!ok(K.RELS.includes(r.rel))) bad(`${t}: ${s} relation ${r.rel}`);
       if (REL[key] == null) bad(`${t}: ${s} missing from the hand table (computed ${r.rel})`); else if (!ok(REL[key] === r.rel)) bad(`${t}: ${s} computed ${r.rel}, hand table ${REL[key]}`);
@@ -171,7 +173,7 @@ console.log('14. Build the isomer: every flip changes only its carbon; the goal 
 const flipPair = (M, c) => { const g = M.g, ns = K.adj(g)[c].map(e => e.k).filter(k => !K.ringOfEdge(g, c, k)), sz = k => K.branchSet(g, c, k).length;
   const h = ns.filter(k => g.a[k].el === 'H'), rest = ns.filter(k => g.a[k].el !== 'H').sort((a, b) => sz(a) - sz(b)), two = h.concat(rest).slice(0, 2); return two.length === 2 ? two : null; };
 /* hand table: what the flips build (the game names it when the result is a molecule it knows) */
-const BUILT = {'glcD/epi4': 'galD', 'glcD/epi2': 'manD', 'glcD/ena': 'glcL', 'thrL/ena': 'thrD', 'alaL/ena': 'alaD', 'ibuS/ena': 'ibuR', 'tartRR/meso': 'tartMeso', 'dbbRR/meso': 'dbbMeso'};
+const BUILT = {'ribD/epi2': 'araD', 'glcD/epi4': 'galD', 'glcD/epi2': 'manD', 'glcD/ena': 'glcL', 'thrL/ena': 'thrD', 'alaL/ena': 'alaD', 'ibuS/ena': 'ibuR', 'tartRR/meso': 'tartMeso', 'dbbRR/meso': 'dbbMeso'};
 for (const [t, s, c] of flipChecks){ const M = K.mol(c.a), n = M.cc.length, m = /^epi(\d)$/.exec(c.goal);
   if (!ok(['ena', 'dia', 'meso'].includes(c.goal) || !!m)) { bad(`${t}: ${s} unknown goal`); continue; }
   for (const ci of M.cc){ const pr = flipPair(M, ci); if (!ok(!!pr)) { bad(`${t}: ${s} carbon ${ci} cannot be flipped`); continue; }
@@ -185,6 +187,36 @@ for (const [t, s, c] of flipChecks){ const M = K.mol(c.a), n = M.cc.length, m = 
     list.forEach(ci => { const pr = flipPair(M, ci); P = K.swapGroups(M.g, P, ci, pr[0], pr[1]); });
     const rs = M.cc.map(ci => K.rsLabel(M.g, P, ci)).join(''), W = K.mol(want), sym = K.symmetric(M);
     if (!ok(K.constKey(W.g) === K.constKey(M.g) && (W.rs === rs || (sym && [...W.rs].reverse().join('') === rs)))) bad(`${t}: ${s} should build ${want} (${W.rs}), got ${rs}`); } }
+
+console.log('15. Fischer projections: rebuilt as 3-D points (vertical back, horizontal toward you), every row keeps its R/S; a flipped row or the ends turned around flips it');
+const flipL = x => x === 'R' ? 'S' : 'R';
+const fromFischer = (M, row) => { const P = M.P.map(p => p.slice()); P[row.c] = [0, 0, 0]; P[row.up] = [0, 1, -1]; P[row.down] = [0, -1, -1];
+  P[row.het] = row.side === 'right' ? [1, 0, 1] : [-1, 0, 1]; P[row.h] = row.side === 'right' ? [-1, 0, 1] : [1, 0, 1]; return K.rsLabel(M.g, P, row.c); };
+for (const id of Object.keys(K.MOL)){ const M = K.mol(id); if (M.m.ring || !M.dl) continue; const fd = K.fischerData(M), rows = fd.rows.filter(r => !r.flat);
+  for (const r of rows){ if (!ok(r.h != null && r.het != null)) { bad(`${id}: Fischer row at ${r.c} has no H or side group`); continue; }
+    const rs = K.rsLabel(M.g, M.P, r.c); if (!ok(fromFischer(M, r) === rs)) bad(`${id}: Fischer row ${r.c} reads ${fromFischer(M, r)}, the model ${rs}`);
+    const fl = K.fischerData(M, {flip: {[r.c]: 1}}).rows.find(x => x.c === r.c); if (!ok(fromFischer(M, fl) === flipL(rs))) bad(`${id}: flipping Fischer row ${r.c} does not flip it`);
+    if (rows.length === 1){ const tb = K.fischerData(M, {tb: 1}).rows.find(x => x.c === r.c); if (!ok(fromFischer(M, tb) === flipL(rs))) bad(`${id}: turning the ends around does not flip row ${r.c}`); }
+    if (!ok((r.side === 'right' ? r.r : r.l) !== 'H')) bad(`${id}: Fischer row ${r.c} shows H on the side of its group`); }
+  if (M.dl.dl){ const low = rows.find(r => r.c === M.dl.c); if (low && !ok(low.side === M.dl.side)) bad(`${id}: Fischer D/L row disagrees with the dock answer`); }
+  if (!ok(K.fischerSVG(fd).includes(fd.top) && K.fischerSVG(fd).includes('role="img"'))) bad(`${id}: Fischer picture missing its top group or label`); }
+
+console.log('16. Haworth drawings: rebuilt as 3-D points (ring flat, up = +z), every ring carbon keeps its R/S; D sugars have the CH₂OH up; the OH pattern matches the hand-written one');
+for (const id of Object.keys(K.MOL)){ const m = K.MOL[id]; if (!m.ring) continue; const M = K.mol(id), hd = K.haworthData(M); if (!ok(!!hd)) { bad(`${id}: no Haworth view`); continue; }
+  const P3 = o => { const d = K.haworthData(M, o), P = M.P.map(p => p.slice()); d.pts.forEach(p => { P[p.a] = [p.x, -p.y, 0]; }); d.subs.forEach(s => { P[s.up] = [s.x, -s.y, 1]; P[s.down] = [s.x, -s.y, -1]; }); return {P, d}; };
+  const base = P3({}), R = M.ring;
+  M.cc.forEach(c => { if (!ok(K.rsLabel(M.g, base.P, c) === K.rsLabel(M.g, M.P, c))) bad(`${id}: Haworth carbon ${c} reads ${K.rsLabel(M.g, base.P, c)}, the model ${K.rsLabel(M.g, M.P, c)}`);
+    const one = P3({flip: {[c]: 1}}); M.cc.forEach(x => { if (!ok((K.rsLabel(M.g, one.P, x) !== K.rsLabel(M.g, M.P, x)) === (x === c))) bad(`${id}: flipping ${c} in the Haworth changed ${x} wrongly`); });
+    if (!ok(K.rsLabel(M.g, P3({mirror: 1}).P, c) === flipL(K.rsLabel(M.g, M.P, c)))) bad(`${id}: the mirrored Haworth does not flip ${c}`); });
+  const ref = hd.subs.find(s => s.c === R.ref), refUp = ref && (ref.up === R.refC);
+  if (!ok(refUp === (R.dl === 'D'))) bad(`${id}: CH₂OH on the reference carbon should be ${R.dl === 'D' ? 'up' : 'down'} (${R.dl})`);
+  const drawn = R.ring.slice(1).map(c => { const s = hd.subs.find(x => x.c === c), o = s && [s.up, s.down].find(k => M.g.a[k].el === 'O' && !R.ring.includes(k)); return !o ? '-' : ((s.up === o) === (R.dl === 'D') ? 'up' : 'down'); }).join(' ');
+  if (!ok(drawn === m.hw)) bad(`${id}: Haworth OH pattern ${drawn} (relative to the CH₂OH), expected ${m.hw}`);
+  const ano = hd.subs.find(s => s.c === R.ano), anoUp = ano.up === R.anoO; if (!ok((anoUp === refUp) === (m.ab === 'β'))) bad(`${id}: anomeric OH ${anoUp ? 'up' : 'down'}, CH₂OH ${refUp ? 'up' : 'down'}, but it is ${m.ab}`);
+  if (!ok(K.haworthSVG(M, hd).includes('role="img"'))) bad(`${id}: Haworth picture has no label`); }
+/* the textbook picture of β-D-glucose: every OH alternates, starting up at C1 */
+{ const M = K.mol('bglc'), hd = K.haworthData(M), R = M.ring, ups = R.ring.slice(1, 5).map(c => { const s = hd.subs.find(x => x.c === c); return s.tu === 'OH' ? 'up' : 'down'; }).join(' ');
+  if (!ok(ups === 'up down up down')) bad(`β-D-glucose Haworth C1–C4 OH ${ups}, textbook up down up down`); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);
