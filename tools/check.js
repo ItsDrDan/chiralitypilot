@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric};')();
+const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -81,11 +81,11 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'propS/propR': 'Enantiomers', 'ldopa/ddopa': 'Enantiomers', 'naproxen/naproxenR': 'Enantiomers', 'albR/albR': 'Identical', 'penD/penL': 'Enantiomers', 'ethSS/ethRR': 'Enantiomers', 'ketS/ketR': 'Enantiomers'};
 /* epimers: hand table of the one carbon that differs (textbook 8.2: glucose/galactose C4, glucose/mannose C2; allose = C3 epimer; erythrose/threose C2) */
 const EPI = {'glcD/galD': 4, 'glcD/manD': 2, 'glcD/alloD': 3, 'eryD/thrD_ose': 2};
-const used = new Set(), flipChecks = [], rqChecks = [], rdcvChecks = [];
+const used = new Set(), flipChecks = [], rqChecks = [], rdcvChecks = [], ntChecks = [];
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw', 'rp', 'rf', 'rn', 'rd', 'cv'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw', 'rp', 'rf', 'rn', 'rd', 'cv', 'nt'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
     if (c.k === 'epi'){ const e = K.epiInfo(c.a, c.b), key = c.a + '/' + c.b; if (!ok(!!e)) { bad(`${t}: ${s} is not an epimer pair`); continue; }
       if (EPI[key] == null) bad(`${t}: ${s} missing from the epimer table (computed C${e.num})`); else if (!ok(EPI[key] === e.num)) bad(`${t}: ${s} computed C${e.num}, hand table C${EPI[key]}`);
       if (!ok(K.relation(c.a, c.b).rel === 'Diastereomers')) bad(`${t}: ${s} epimers must be diastereomers`); }
@@ -93,7 +93,8 @@ for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l 
     used.add(c.a); if (c.b) used.add(c.b);
     if (['rp', 'rf', 'rn'].includes(c.k)) rqChecks.push([t, s, c]);
     if (['rd', 'cv'].includes(c.k)) rdcvChecks.push([t, s, c]);
-    if (['rs', 'rp', 'rf', 'rn', 'rd', 'cv'].includes(c.k) && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
+    if (c.k === 'nt'){ ntChecks.push([t, s, c]); if (!['anti', 'gauche', 'ecl', 'low', 'high', 'match'].includes(c.v)) bad(`${t}: ${s} unknown goal`); }
+    if (['rs', 'rp', 'rf', 'rn', 'rd', 'cv', 'nt'].includes(c.k) && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
     if ((K.MOL[c.a].meso || (c.b && K.MOL[c.b].meso)) && !l.beyond) bad(`${t}: ${s} uses a meso compound in a CHEM 3B level`);
     if (c.k === 'dock' && !ok(!!K.mol(c.a).dl)) bad(`${t}: ${s} has no carbon that sets D/L`);
     if (c.k === 'ano' && !ok(!!K.MOL[c.a].ring && !!K.mol(c.a).ring)) bad(`${t}: ${s} is not a ring sugar`);
@@ -263,7 +264,7 @@ for (const [t, s, c] of rdcvChecks){ const M = K.mol(c.a), vs = K.cvViews(M), wa
         if (!ok([...b].every((l, j) => j === i ? l !== want[j] : l === want[j]))) bad(`${t}: ${s} flipping ${x} gives ${b} (from ${want})`); }
       else { const rows = K.fischerData(M, {flip: fl}).rows; M.cc.forEach((y, j) => { const r = rows.find(q => q.c === y), l = K.fischerRowRS(M, r); if (!ok(j === i ? l !== want[j] : l === want[j])) bad(`${t}: ${s} Fischer flip of ${x} gives ${l} at ${y}`); }); } } continue; }
   /* cv */
-  const dirs = c.v ? [c.v] : ['np', 'nf', 'pn', 'fn'].filter(d => vs.includes(d[0]) && vs.includes(d[1]));
+  const dirs = c.v ? [c.v] : ['np', 'nf', 'pn', 'fn', 'fp', 'pf'].filter(d => vs.includes(d[0]) && vs.includes(d[1]));
   if (!ok(dirs.length && dirs.every(d => vs.includes(d[0]) && vs.includes(d[1])))) { bad(`${t}: ${s} cannot be drawn both ways (${vs.join('')})`); continue; }
   if (M.cc.length > 1){ const locs = K.rsLocs(M, vs.includes('f') && !M.m.loc ? 'f' : 'p'); if (!ok(M.cc.every(x => locs[x] > 0))) bad(`${t}: ${s} needs carbon numbers`); }
   for (const d of dirs){ const to = d[1], all = {}; M.cc.forEach(x => all[x] = 1);
@@ -274,10 +275,41 @@ for (const [t, s, c] of rdcvChecks){ const M = K.mol(c.a), vs = K.cvViews(M), wa
     for (const x of kept){ const cl = claim(x), reads = [];
       if (x.ok ? cl !== want : canonOf(M, cl) === canonOf(M, want)) { ok(false); bad(`${t}: ${s} ${d} choice ${x.why || 'right'} claims ${cl}`); }
       if (to === 'n') for (let sp = 0; sp < 3; sp++) for (const rot of [0, Math.PI / 3, -Math.PI / 3, Math.PI]){ const nd = K.newmanVariant(K.newmanData(M, {spin: sp, rot}), {mirror: x.mirror, flip: x.flip}); reads.push(M.cc.map(k => K.rsLabel(M.g, K.newmanAs3D(M, nd), k)).join('')); }
-      else if (to === 'p') for (const hAt of [null, 'wedge', 'dash', 'page']){ const lay = K.rqLayout(M, hAt), ly = x.mirror ? mirrorLay(lay) : lay; reads.push(lettersP(M, ly, K.paperAs3D(M, ly, x.flip))); }
+      else if (to === 'p') for (const hAt of [null, 'wedge', 'dash', 'page']){ const lay = d === 'fp' ? K.zigLayout(M) : K.rqLayout(M, hAt), ly = x.mirror ? mirrorLay(lay) : lay; reads.push(lettersP(M, ly, K.paperAs3D(M, ly, x.flip))); }
       else { const fl = Object.assign({}, x.flip); if (x.mirror) M.cc.forEach(k => { if (fl[k]) delete fl[k]; else fl[k] = 1; }); const rows = K.fischerData(M, {flip: fl, tb: x.tb}).rows; reads.push(M.cc.map(k => K.fischerRowRS(M, rows.find(q => q.c === k))).join('')); }
       reads.forEach(r => { if (!ok(r === cl)) bad(`${t}: ${s} ${d} choice ${x.why || 'right'} is drawn as ${r}, it claims ${cl}`); }); }
     if (to === 'n' || d[0] === 'n'){ const svg = K.newmanSVG(M, K.newmanData(M), {locs: M.cc.length > 1 ? Object.fromEntries(M.cc.map(k => [k, 'C' + K.rsLocs(M, 'p')[k]])) : null}); if (M.cc.length > 1 && !ok((svg.match(/class="ploc"/g) || []).length === 2)) bad(`${t}: ${s} Newman carbon numbers missing`); } } }
+
+console.log('19. v1.17 (organic majors): sugar zigzags keep every R/S; ▶ See why poses keep R/S and the best turn brings the question pose closer to the answer; the swap rule (odd swaps = the other letter) holds for every arrangement of a one-row Fischer projection; Newman turns keep R/S, every goal has 1 to 3 answers, the 2-D angle matches the 3-D one, butane strain is 0, 3.8, 3.8, 16, 16, 19 kJ/mol, and each drawing to match is staggered');
+const fullP = (M, o) => { const P = M.P.map(p => p.slice()); Object.entries(o).forEach(([k, p]) => { P[+k] = p; }); return P; }, wantOf = M => M.cc.map(x => K.rsLabel(M.g, M.P, x)).join('');
+{ const pts = [[1, 0, 0], [0, 2, 0], [0, 0, 3], [-1, -1, 1]], q0 = [Math.cos(.6), Math.sin(.6) * .6, Math.sin(.6) * .8, 0], B = pts.map(p => K.qTurn(q0, p)), q = K.bestTurn(pts, B);
+  if (!ok(pts.every((p, n) => Math.hypot(...K.V.sub(K.qTurn(q, p), B[n])) < 1e-6))) bad('bestTurn does not recover a known turn'); }
+let nz = 0; for (const id in K.MOL){ let M; try { M = K.mol(id); } catch (e){ continue; } if (!M.dl || !M.dl.chain || M.cc.length < 2) continue; const z = K.zigLayout(M); if (!z) continue; nz++;
+  const got = M.cc.map(c => K.rsLabel(M.g, K.paperAs3D(M, z), c)).join(''); if (!ok(got === wantOf(M))) bad(`zigzag ${id}: reads ${got}, the model ${wantOf(M)}`); }
+if (!ok(nz >= 8)) bad(`only ${nz} zigzags`);
+let maxRes = 0;
+for (const [t, s, c] of rdcvChecks){ const M = K.mol(c.a), want = wantOf(M);
+  if (c.k === 'cv'){ if ((c.v === 'fp' || c.v === 'pf') && !ok(!!K.zigLayout(M))) bad(`${t}: ${s} has no zigzag`);
+    const lay = (c.v.includes('f') && c.v.includes('p') && K.zigLayout(M)) || K.rqLayout(M), spec = v => v === 'n' ? {nd: K.newmanData(M, {spin: 1, rot: Math.PI / 3})} : v === 'p' ? {lay, rot: Math.PI, flip: {}} : {fd: K.fischerData(M, {})};
+    for (const v of [c.v[0], c.v[1]]){ const got = M.cc.map(x => K.rsLabel(M.g, fullP(M, K.poseOf(M, v, spec(v))), x)).join(''); if (!ok(got === want)) bad(`${t}: ${s} See-why pose ${v} reads ${got}, the model ${want}`); }
+    const A = K.poseOf(M, c.v[0], spec(c.v[0])), B = K.poseOf(M, c.v[1], spec(c.v[1])), ks = Object.keys(A), cen = o => { const m = [0, 1, 2].map(d => M.cc.reduce((a, k) => a + o[k][d], 0) / M.cc.length); return ks.map(k => K.V.sub(o[k], m)); };
+    const a = cen(A), b = cen(B), q = K.bestTurn(a, b), rms = P => Math.sqrt(P.reduce((x, p, n) => x + K.V.dot(K.V.sub(p, b[n]), K.V.sub(p, b[n])), 0) / ks.length), res = rms(a.map(p => K.qTurn(q, p)));
+    if (!ok(Math.abs(Math.hypot(...q) - 1) < 1e-6 && res <= rms(a) + 1e-9 && res < 2)) bad(`${t}: ${s} best turn leaves ${res.toFixed(2)} (unturned ${rms(a).toFixed(2)})`); maxRes = Math.max(maxRes, res); }
+  if (c.k === 'rd' && c.v === 'f' && M.cc.length === 1){ const c0 = M.cc[0], r = K.fischerData(M).rows.find(q => !q.flat), p0 = {t: r.up, b: r.down, l: r.side === 'left' ? r.het : r.h, r: r.side === 'left' ? r.h : r.het}, at = [p0.t, p0.b, p0.l, p0.r];
+    if (!ok(K.fis1RS(M, c0, p0) === want)) bad(`${t}: ${s} swap start reads ${K.fis1RS(M, c0, p0)}`);
+    const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).map(p => [x].concat(p))), par = p => { let n = 0; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (p[i] > p[j]) n++; return n % 2; };
+    perms([0, 1, 2, 3]).forEach(p => { const pos = {t: at[p[0]], b: at[p[1]], l: at[p[2]], r: at[p[3]]}, L = K.fis1RS(M, c0, pos), e = par(p) ? flipL2(want) : want; if (!ok(L === e)) bad(`${t}: ${s} arrangement ${p.join('')} reads ${L}, the swap rule says ${e}`); }); } }
+console.log(`   (See-why: the largest leftover after the turn is ${maxRes.toFixed(2)} bond lengths: the back-carbon turn the animation shows)`);
+for (const [t, s, c] of ntChecks){ const M = K.mol(c.a), pr = K.ntPair(M); if (!ok(!!pr)) { bad(`${t}: ${s} has no bond to look down`); continue; } const w0 = wantOf(M);
+  for (const rot of [0, Math.PI / 3, -Math.PI / 3]){ const nd0 = K.newmanData(M, {pair: pr, rot}), refs = K.ntRefs(M, nd0); let want = null;
+    if (!ok(refs.every(k => M.g.a[k].el !== 'H'))) bad(`${t}: ${s} follows an H`);
+    if (c.v === 'match'){ want = K.ntWant(M, K.zigLayout(M) || K.rqLayout(M), refs, pr); const r6 = Math.round(want / 60) * 60; if (!ok(Math.abs(want - r6) < 20 && [60, -60, 180, -180].includes(r6))) bad(`${t}: ${s} the drawing's angle is ${want.toFixed(0)}°, not staggered`); }
+    const sol = [0, 1, 2, 3, 4, 5].filter(u => K.ntOkAt(M, nd0, refs, c.v, want, u)); if (!ok(sol.length >= 1 && sol.length <= 3)) bad(`${t}: ${s} has ${sol.length} answers`);
+    if (['anti', 'gauche', 'low', 'match'].includes(c.v) && !ok(sol.every(u => u % 2 === 0))) bad(`${t}: ${s} answer is eclipsed`);
+    for (let u = 0; u < 6; u++){ const nd = K.newmanTurn(nd0, u), P = K.newmanAs3D(M, nd); if (!ok(M.cc.map(x => K.rsLabel(M.g, P, x)).join('') === w0)) bad(`${t}: ${s} turn ${u} changes R/S`);
+      if (!ok(Math.abs(Math.abs(K.ntDihNow(M, nd, refs)) - K.newmanDih(nd, refs[0], refs[1])) < 1)) bad(`${t}: ${s} the drawn angle and the 3-D angle disagree at turn ${u}`); } } }
+{ const Mb = K.mol('butane'), nb = K.newmanData(Mb, {pair: K.ntPair(Mb)}), Eb = [0, 1, 2, 3, 4, 5].map(u => K.newmanStrain(Mb, K.newmanTurn(nb, u))).sort((x, y) => x - y).join(', ');
+  if (!ok(Eb === '0, 3.8, 3.8, 16, 16, 19')) bad(`butane strain ${Eb}, the textbook 0, 3.8, 3.8, 16, 16, 19`); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);
