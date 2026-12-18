@@ -1083,7 +1083,7 @@ const saveJ=()=>{if(PROJ)return;try{const o=JSON.parse(localStorage.getItem(JK)|
 addEventListener('storage',e=>{if(PROJ||e.key!==JK||!e.newValue)return;try{const o=JSON.parse(e.newValue);if(!o.xp&&!o.correct)J=Object.assign(jBlank(),o);else mergeJ(J,o);if(typeof renderJ==='function'){renderJ();if(!S.playing)renderToday()}}catch(err){}});
 const lessons=()=>LEARN.filter(l=>beyond()||!l.beyond),missions=()=>MISSIONS.filter(l=>beyond()||!l.beyond);
 /* new in v1.3: emoji until the ChatGPT art is made (ART-BRIEF.md, section 7) */
-const ART_TODO={paA:'📄',paB:'✏️',paC:'📝',flA:'🛠️',flB:'⚒️',builder:'🛠️',paper:'📄',rxA:'💊',rxB:'⚕️',rxC:'🩺',boss:'👾',sugarlab:'🧪',swap:'🔄',fmoves:'✋',anomer:'💍',fmove:'✋',ring:'💍',day3:'🔥',day7:'🌠'};
+const ART_TODO={};
 const BADGES=[['first','⭐ First Star','Star a chiral carbon',j=>j.tags>=1],['tags25','🌟 Star Chart','25 chiral carbons starred',j=>j.tags>=25],
  ['clean','🎯 Clean Flight','10 molecules with no miss',j=>j.clean>=10],['mirror','🪞 Mirror Master','10 Mirror Gates right',j=>j.gates>=10],['dock','⚓ Dock Pilot','10 Fischer docks',j=>j.docks>=10],
  ['school','🎓 Flight School','Finish every 3B lesson',j=>LEARN.filter(l=>!l.beyond).every(l=>j.learn[l.id])],['ace','🏆 Ace','3 stars on 5 missions',j=>Object.values(j.mis).filter(s=>s>=3).length>=5],
