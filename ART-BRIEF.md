@@ -56,6 +56,6 @@ Same styles as sections 4 and 5 above. Until these exist the game shows an emoji
 - Remove `paA`, `paB`, `paC`, `flA`, `flB`, `paper` and `builder` from `ART_TODO` in index.html once the files exist.
 
 
-## 10. v1.15 pictures (to do)
-- Mission tiles for the 🔬 Organic majors R/S path (same round style as section 4), 96 × 96: **Paper Priorities** (a sheet of paper with a wedge-and-dash molecule and the numbers 1 2 3 4 by its groups), **Fischer Flip** (a Fischer cross with a curved arrow turning around it), **Newman Station** (a space station seen end-on: a circle with three spokes in front and three behind, like a Newman projection), **Full Names** (a name badge reading (2R,3S)). Files `assets/tile-rs5.webp`, `tile-rs6.webp`, `tile-rs7.webp`, `tile-rs8.webp`.
-- Remove `rs5` to `rs8` from `ART_TODO` in index.html once the files exist (the emoji shows until then).
+## 10. v1.15–v1.16 pictures (done 2026-12-17)
+- Made with ChatGPT 2026-12-17 from a style sheet of four older tiles (full PNGs in Study Games/Chirality Pilot art source/v116-rs-tiles). ART_TODO is now empty.
+- Mission tiles, same round style as section 4, 136 px WebP: **Paper Priorities** (paper with a wedge-and-dash molecule and 1 2 3 4), **Fischer Flip** (a Fischer cross with a curved arrow), **Newman Station** (a station seen end-on like a Newman projection), **Full Names** (a name badge reading (2R,3S)), **Blueprint Bay** (a blueprint of a molecule with a pencil; build from the name), **Translator Ring** (a cross, a circle with spokes and a zigzag joined by arrows; drawing conversions). Files assets/tile-rs5.webp to tile-rs10.webp.
