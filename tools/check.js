@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,chPuck};')();
+const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -356,11 +356,20 @@ console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/tran
       if (!ok(rel === want)) bad(`${id}: faces say ${rel}, name says ${want}`);
       const iso = K.chIso(id), r2 = iso[ns[0]][1] === iso[ns[1]][1] ? 'cis' : 'trans'; if (!ok(r2 !== rel)) bad(`${id}: the isomer must switch cis/trans`); }
     const svg = K.chairSVG(id, false, {locs: 1}); if (!ok(/^<svg[^>]*viewBox/.test(svg) && !/NaN/.test(svg))) bad(`${id}: chair drawing`); }
+  /* build the chair: the answer spot for each group must put its bond on the group's face (3-D z of the bond end), the other spot on the other face; drawings valid */
+  Object.entries(K.CHAIRS).forEach(([id, C]) => { [false, true].forEach(f => { const g = K.chair3D(f), pos = K.chPos(id, f);
+      Object.entries(C.sub).forEach(([n, [tx, face]]) => { const k = n - 1, z = q => (q === 'ax' ? g.ax[k] : g.eq[k])[2] - g.ring[k][2], want = face === 'u' ? 1 : -1, other = pos[n] === 'ax' ? 'eq' : 'ax';
+        if (!ok(z(pos[n]) * want > .1)) bad(`${id}${f ? ' flipped' : ''}: C${n} answer spot is not on the ${face === 'u' ? 'top' : 'bottom'} face`);
+        if (!ok(z(other) * want < -.1)) bad(`${id}${f ? ' flipped' : ''}: C${n} wrong spot must be on the other face`); });
+      const ns = Object.keys(C.sub), empty = {}; ns.forEach(n => empty[n] = null);
+      const sv = K.chairSVG(id, f, {place: empty, taps: 1, locs: 1}); if (!ok(!/NaN/.test(sv) && (sv.match(/class="ptap/g) || []).length === 2 * ns.length)) bad(`${id}: build drawing needs two tap spots per group`);
+      const sv2 = K.chairSVG(id, f, {place: pos, locs: 1}), sv3 = K.chairSVG(id, f, {locs: 1}); if (!ok(sv2.replace(/aria-label="[^"]*"/, '') === sv3.replace(/aria-label="[^"]*"/, ''))) bad(`${id}: the right placement must draw the same chair`); });
+    const fr = K.flatRingSVG(id), up = Object.values(C.sub).filter(x => x[1] === 'u').length; if (!ok(!/NaN/.test(fr) && (fr.match(/class="pw"/g) || []).length === up && (fr.match(/class="pd"/g) || []).length === Object.keys(C.sub).length - up)) bad(`${id}: flat ring wedges/dashes`); });
   const T = [['mecy', 7.6, 0], ['tbu', 22.8, 0], ['cis13', 15.2, 0], ['trans13', 7.6, 7.6], ['cis12', 7.6, 7.6], ['trans12', 0, 15.2], ['cis14', 7.6, 7.6], ['trans14', 0, 15.2], ['tbuMe', 7.6, 22.8]];
   T.forEach(([id, x, y]) => { const e = [K.chStrain(id, false), K.chStrain(id, true)].sort((p, q) => p - q), w = [x, y].sort((p, q) => p - q); if (!ok(e[0] === w[0] && e[1] === w[1])) bad(`${id}: chair strains ${e}, textbook ${w}`); });
   if (!ok([false, true].some(f => Object.values(K.chPos('mentholCh', f)).every(p => p === 'eq')))) bad('menthol: one chair must have all three groups equatorial');
   if (!ok([false, true].some(f => K.chPos('tbuMe', f)[1] === 'eq' && K.chStrain('tbuMe', f) === 7.6))) bad('tbuMe: best chair = tert-butyl equatorial, methyl axial');
-  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same'].includes(c.v))) bad(`${t}: ${s} unknown question`);
+  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build'].includes(c.v))) bad(`${t}: ${s} unknown question`);
     if (!ok(!!l.beyond)) bad(`${t}: ${s} chairs are for organic majors only`); if ((c.v === 'cis' || c.v === 'same') && !ok(Object.keys((K.CHAIRS[c.a] || {sub: {}}).sub).length === 2)) bad(`${t}: ${s} needs two groups`); }); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
