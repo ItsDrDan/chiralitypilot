@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple};')();
+const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -81,17 +81,18 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'propS/propR': 'Enantiomers', 'ldopa/ddopa': 'Enantiomers', 'naproxen/naproxenR': 'Enantiomers', 'albR/albR': 'Identical', 'penD/penL': 'Enantiomers', 'ethSS/ethRR': 'Enantiomers', 'ketS/ketR': 'Enantiomers'};
 /* epimers: hand table of the one carbon that differs (textbook 8.2: glucose/galactose C4, glucose/mannose C2; allose = C3 epimer; erythrose/threose C2) */
 const EPI = {'glcD/galD': 4, 'glcD/manD': 2, 'glcD/alloD': 3, 'eryD/thrD_ose': 2};
-const used = new Set(), flipChecks = [];
+const used = new Set(), flipChecks = [], rqChecks = [];
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw', 'rp', 'rf', 'rn'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
     if (c.k === 'epi'){ const e = K.epiInfo(c.a, c.b), key = c.a + '/' + c.b; if (!ok(!!e)) { bad(`${t}: ${s} is not an epimer pair`); continue; }
       if (EPI[key] == null) bad(`${t}: ${s} missing from the epimer table (computed C${e.num})`); else if (!ok(EPI[key] === e.num)) bad(`${t}: ${s} computed C${e.num}, hand table C${EPI[key]}`);
       if (!ok(K.relation(c.a, c.b).rel === 'Diastereomers')) bad(`${t}: ${s} epimers must be diastereomers`); }
     if (!K.MOL[c.a] || (c.b && !K.MOL[c.b])){ bad(`${t}: ${s} unknown molecule`); continue; }
     used.add(c.a); if (c.b) used.add(c.b);
-    if (c.k === 'rs' && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
+    if (['rp', 'rf', 'rn'].includes(c.k)) rqChecks.push([t, s, c]);
+    if (['rs', 'rp', 'rf', 'rn'].includes(c.k) && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
     if ((K.MOL[c.a].meso || (c.b && K.MOL[c.b].meso)) && !l.beyond) bad(`${t}: ${s} uses a meso compound in a CHEM 3B level`);
     if (c.k === 'dock' && !ok(!!K.mol(c.a).dl)) bad(`${t}: ${s} has no carbon that sets D/L`);
     if (c.k === 'ano' && !ok(!!K.MOL[c.a].ring && !!K.mol(c.a).ring)) bad(`${t}: ${s} is not a ring sugar`);
@@ -217,6 +218,36 @@ for (const id of Object.keys(K.MOL)){ const m = K.MOL[id]; if (!m.ring) continue
 /* the textbook picture of β-D-glucose: every OH alternates, starting up at C1 */
 { const M = K.mol('bglc'), hd = K.haworthData(M), R = M.ring, ups = R.ring.slice(1, 5).map(c => { const s = hd.subs.find(x => x.c === c); return s.tu === 'OH' ? 'up' : 'down'; }).join(' ');
   if (!ok(ups === 'up down up down')) bad(`β-D-glucose Haworth C1–C4 OH ${ups}, textbook up down up down`); }
+
+console.log('17. R/S on drawings (organic majors): each wedge-and-dash, Fischer and Newman question keeps every asked center\'s R/S (every page turn and back-carbon turn); the rule the game states gives the right letter; locants match the names');
+const turnRS = (p1, p2, p3) => ((p2[0] - p1[0]) * (p3[1] - p1[1]) - (p2[1] - p1[1]) * (p3[0] - p1[0])) < 0 ? 'R' : 'S';   /* clockwise (y up) = R */
+const flipL2 = l => l === 'R' ? 'S' : 'R';
+/* the rule as the game words it (rqWhere): positions of groups 1–3 as drawn, after the swap it asks for, then the flips */
+function ruleRead(view, M, x, d){ const o = K.cipOrder(M.g, x), k4 = o[3]; let pos = {}, flip = 0;
+  if (view === 'p'){ const lay = d, c0 = lay.xy[lay.idx.get(x)]; K.adj(M.g)[x].forEach(e => { const p = lay.xy[lay.idx.get(e.k)]; pos[e.k] = [p[0] - c0[0], p[1] - c0[1]]; });
+    const w = lay.wd[x]; if (w.w === k4) flip = 1; else if (w.d !== k4){ pos[w.d] = pos[k4]; flip = 1; } }
+  else if (view === 'f'){ const r = d.rows.find(q => q.c === x), lf = r.side === 'left'; pos[r.up] = [0, 1]; pos[r.down] = [0, -1]; pos[r.het] = [lf ? -1 : 1, 0]; pos[r.h] = [lf ? 1 : -1, 0]; flip = (k4 === r.up || k4 === r.down) ? 0 : 1; }
+  else { const nd = d, front = x === nd.a, own = front ? nd.front : nd.back, other = front ? nd.b : nd.a; own.forEach(g => { pos[g.k] = [Math.cos(g.ang), Math.sin(g.ang)]; });
+    if (k4 === other) flip = front ? 0 : 1; else { pos[other] = pos[k4]; flip = front ? 1 : 0; } }
+  const r = turnRS(pos[o[0]], pos[o[1]], pos[o[2]]); return flip ? flipL2(r) : r; }
+for (const [t, s, c] of rqChecks){ const M = K.mol(c.a), v = {rp: 'p', rf: 'f', rn: 'n'}[c.k]; let cs, views = [];
+  if (v === 'p'){ const lay = K.paperLayout(M, M.P); cs = M.cc.filter(x => lay.wd[x]); for (const hAt of [null, 'wedge', 'dash', 'page']){ const ly = K.rqLayout(M, hAt); views.push([ly, K.paperAs3D(M, ly)]); if (!ok(M.cc.every(x => ly.wd[x]))) bad(`${t}: ${s} drawing (${hAt}) lost a wedge/dash`); }
+    if (!ok(cs.length === M.cc.length)) bad(`${t}: ${s} drawing has no wedge/dash at every chiral carbon`); }
+  else if (v === 'f'){ const fd = K.fischerData(M); if (!ok(!!fd && !M.m.ring)) { bad(`${t}: ${s} has no Fischer projection`); continue; } cs = fd.rows.filter(r => !r.flat).map(r => r.c); views.push([fd, null]); }
+  else { const nd0 = K.newmanData(M); if (!ok(!!nd0)) { bad(`${t}: ${s} has no bond to look down`); continue; } cs = [nd0.a, nd0.b].filter(x => M.cc.includes(x));
+    for (let sp = 0; sp < 3; sp++) for (const rot of [0, Math.PI / 3, -Math.PI / 3, Math.PI]){ const nd = K.newmanData(M, {spin: sp, rot}); views.push([nd, K.newmanAs3D(M, nd)]); }
+    if (!ok(K.newmanSVG(M, nd0).includes('role="img"'))) bad(`${t}: ${s} Newman picture has no label`); }
+  if (!ok(cs.length >= 1)) { bad(`${t}: ${s} asks about no chiral carbon`); continue; }
+  for (const [d, P] of views) for (const x of cs){ const want = M.rs[M.cc.indexOf(x)];
+    if (v === 'f'){ const r = d.rows.find(q => q.c === x); if (!ok(K.fischerRowRS(M, r) === want)) bad(`${t}: ${s} Fischer row ${x} reads ${K.fischerRowRS(M, r)}, the model ${want}`); }
+    else if (!ok(K.rsLabel(M.g, P, x) === want)) bad(`${t}: ${s} drawing reads ${K.rsLabel(M.g, P, x)} at ${x}, the model ${want}`);
+    const rr = ruleRead(v, M, x, d); if (!ok(rr === want)) bad(`${t}: ${s} the stated rule gives ${rr} at ${x}, the model ${want}`); }
+  if (cs.length > 1){ const locs = K.rsLocs(M, v); if (!ok(cs.every(x => locs[x] > 0) && new Set(cs.map(x => locs[x])).size === cs.length)) bad(`${t}: ${s} needs a carbon number (loc) for every asked center`); } }
+/* locants: names that carry descriptors agree with loc; Fischer chain numbers agree with loc */
+for (const id of Object.keys(K.MOL)){ const m = K.MOL[id]; if (!m.loc) continue; const M = K.mol(id);
+  if (!ok(m.loc.length === M.cc.length)) { bad(`${id}: loc has ${m.loc.length} numbers for ${M.cc.length} chiral carbons`); continue; }
+  const nm = /^\((\d[RS](?:,\d[RS])+)\)-/.exec(m.name); if (nm && !ok(K.rsName(M, M.rs, K.rsLocs(M, 'p')) === '(' + nm[1] + ')')) bad(`${id}: loc gives ${K.rsName(M, M.rs, K.rsLocs(M, 'p'))}, the name says (${nm[1]})`);
+  if (M.dl && M.dl.chain){ const fl = K.rsLocs(M, 'f'), pl = K.rsLocs(M, 'p'); if (!ok(M.cc.every(x => fl[x] === pl[x]))) bad(`${id}: loc disagrees with the Fischer chain numbers`); } }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);

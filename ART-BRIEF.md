@@ -55,3 +55,7 @@ Same styles as sections 4 and 5 above. Until these exist the game shows an emoji
 - Lesson tiles are not needed (lessons use the 🎓 icon).
 - Remove `paA`, `paB`, `paC`, `flA`, `flB`, `paper` and `builder` from `ART_TODO` in index.html once the files exist.
 
+
+## 10. v1.15 pictures (to do)
+- Mission tiles for the 🔬 Organic majors R/S path (same round style as section 4), 96 × 96: **Paper Priorities** (a sheet of paper with a wedge-and-dash molecule and the numbers 1 2 3 4 by its groups), **Fischer Flip** (a Fischer cross with a curved arrow turning around it), **Newman Station** (a space station seen end-on: a circle with three spokes in front and three behind, like a Newman projection), **Full Names** (a name badge reading (2R,3S)). Files `assets/tile-rs5.webp`, `tile-rs6.webp`, `tile-rs7.webp`, `tile-rs8.webp`.
+- Remove `rs5` to `rs8` from `ART_TODO` in index.html once the files exist (the emoji shows until then).
