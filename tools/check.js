@@ -11,13 +11,18 @@
    8. the line-up fit turns a molecule back onto itself
    9. polarimeter questions: each answer kind matches the molecules (no chiral carbon, enantiomers, diastereomers, racemic pair)
    13. paper drawings: rebuilt as 3-D points, every chiral carbon keeps its R/S; mirrored or wedge-swapped drawings flip it
+   21. chairs (v1.19, organic majors): the 3-D chair has 1.54 bonds, 109.5° axial/equatorial, axial bonds parallel; a ring flip swaps every axial and
+       equatorial group and keeps its face; strain = the axial groups' 1,3-diaxial values; textbook cases (methyl 7.6 kJ/mol; tert-butyl equatorial;
+       cis-1,3 diequatorial; trans-1,4 diequatorial; cis-1,2 equal chairs; menthol all equatorial); every chair level is for organic majors
+   20. E/Z (v1.19): every C=C that can be E or Z has / or \ marks; E/Z from the 3-D model (the same CIP ranker as R/S) matches the name,
+       at three model seeds and on the paper drawings; the textbook cases (tiglic E, angelic Z, cis-but-E 2-bromo-2-butene) hold
    14. build the isomer: each flip changes only its own carbon, the goal can be reached, and known results match by name
    Exit code 1 on any failure. */
 const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt};')();
+const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,chPuck};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -81,11 +86,12 @@ const REL = {'butanol2/butanol2s': 'Enantiomers', 'lactic/lactic': 'Identical', 
   'propS/propR': 'Enantiomers', 'ldopa/ddopa': 'Enantiomers', 'naproxen/naproxenR': 'Enantiomers', 'albR/albR': 'Identical', 'penD/penL': 'Enantiomers', 'ethSS/ethRR': 'Enantiomers', 'ketS/ketR': 'Enantiomers'};
 /* epimers: hand table of the one carbon that differs (textbook 8.2: glucose/galactose C4, glucose/mannose C2; allose = C3 epimer; erythrose/threose C2) */
 const EPI = {'glcD/galD': 4, 'glcD/manD': 2, 'glcD/alloD': 3, 'eryD/thrD_ose': 2};
-const used = new Set(), flipChecks = [], rqChecks = [], rdcvChecks = [], ntChecks = [];
+const chChecks = [], used = new Set(), flipChecks = [], rqChecks = [], rdcvChecks = [], ntChecks = [];
 for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l => ['Mission ' + l.t, l])]){ const [t, l] = L;
   if (!l.ch.length) bad(`${t}: empty`);
   for (const s of l.ch){ let c; try { c = K.parseCh(s); } catch (e){ bad(`${t}: ${s} ${e.message}`); continue; }
-    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw', 'rp', 'rf', 'rn', 'rd', 'cv', 'nt'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (!['tag', 'gate', 'dock', 'rs', 'pol', 'swap', 'fm', 'ano', 'epi', 'pm', 'pt', 'pg', 'flip', 'fx', 'xf', 'hw', 'rp', 'rf', 'rn', 'rd', 'cv', 'nt', 'ez', 'ch'].includes(c.k)) { bad(`${t}: ${s} unknown kind`); continue; }
+    if (c.k === 'ch'){ chChecks.push([t, s, c, l]); continue; }
     if (c.k === 'epi'){ const e = K.epiInfo(c.a, c.b), key = c.a + '/' + c.b; if (!ok(!!e)) { bad(`${t}: ${s} is not an epimer pair`); continue; }
       if (EPI[key] == null) bad(`${t}: ${s} missing from the epimer table (computed C${e.num})`); else if (!ok(EPI[key] === e.num)) bad(`${t}: ${s} computed C${e.num}, hand table C${EPI[key]}`);
       if (!ok(K.relation(c.a, c.b).rel === 'Diastereomers')) bad(`${t}: ${s} epimers must be diastereomers`); }
@@ -310,6 +316,52 @@ for (const [t, s, c] of ntChecks){ const M = K.mol(c.a), pr = K.ntPair(M); if (!
       if (!ok(Math.abs(Math.abs(K.ntDihNow(M, nd, refs)) - K.newmanDih(nd, refs[0], refs[1])) < 1)) bad(`${t}: ${s} the drawn angle and the 3-D angle disagree at turn ${u}`); } } }
 { const Mb = K.mol('butane'), nb = K.newmanData(Mb, {pair: K.ntPair(Mb)}), Eb = [0, 1, 2, 3, 4, 5].map(u => K.newmanStrain(Mb, K.newmanTurn(nb, u))).sort((x, y) => x - y).join(', ');
   if (!ok(Eb === '0, 3.8, 3.8, 16, 16, 19')) bad(`butane strain ${Eb}, the textbook 0, 3.8, 3.8, 16, 16, 19`); }
+
+console.log('20. E/Z (alkenes): marks, model, name, paper drawings, textbook cases');
+for (const [id, m] of Object.entries(K.MOL)){ const g = K.parseSmiles(m.smi), zb = K.ezBonds(g);
+  zb.forEach(z => { if (!ok(g.ez.some(e => (e.a === z.a && e.b === z.b) || (e.a === z.b && e.b === z.a)))) bad(`${id}: C=C ${z.a}-${z.b} can be E or Z but has no / or \\ marks`); });
+  if (!m.ez){ if (zb.length && !ok(false)) bad(`${id}: has an E/Z double bond but no ez label`); continue; }
+  const M = K.mol(id), d = K.ezDesc(M);
+  if (!ok(d === m.ez)) bad(`${id}: E/Z from the model ${d}, label says ${m.ez}`);
+  const toks = m.ez.split(','), pre = toks.length > 1 ? '(' + m.ez + ')-' : '(' + toks[0].replace(/^\d+/, '') + ')-';
+  if (!ok(m.name.startsWith(pre))) bad(`${id}: name ${m.name} does not start with ${pre}`);
+  [3, 11, 23].forEach(sd => { const P = K.embed(g, sd).P; const d2 = K.ezBonds(g).map(z => K.ezLabel(g, P, z.a, z.b)).join(''); if (!ok(d2 === M.ez.map(z => z.lab).join(''))) bad(`${id}: seed ${sd} gives ${d2}`); });
+  const lays = M.cc.length ? ['wedge', 'dash'].map(w => K.rqLayout(M, w)) : [K.paperLayout(M, M.P)];
+  lays.forEach((lay, i) => { const d3 = K.ezDesc(M, K.paperAs3D(M, lay)); if (!ok(d3 === m.ez)) bad(`${id}: paper drawing ${i} reads ${d3}`); });
+  M.ez.forEach(z => { if (!ok(m.ezloc && m.ezloc[z.a] && m.ezloc[z.b] && Math.abs(m.ezloc[z.a] - m.ezloc[z.b]) === 1)) bad(`${id}: ezloc needs both C=C carbons, numbered in a row`); }); }
+[['tiglic', '2E'], ['angelic', '2Z'], ['brbutE', '2E'], ['but2Z', '2Z'], ['fumaric', '2E'], ['maleic', '2Z']].forEach(([id, w]) => { if (!ok(K.ezDesc(K.mol(id)) === w)) bad(`${id}: textbook says ${w}`); });
+{ const M = K.mol('brbutE'), z = M.ez[0], ch = [z.a, z.b].map(c => K.adj(M.g)[c].map(e => e.k).find(k => M.g.a[k].el === 'C' && k !== z.a && k !== z.b && K.adj(M.g)[k].length === 4));
+  const ax = K.V.norm(K.V.sub(M.P[z.b], M.P[z.a])), pp = (k, c) => { const v = K.V.sub(M.P[k], M.P[c]); return K.V.sub(v, K.V.mul(ax, K.V.dot(v, ax))); };
+  if (!ok(K.V.dot(pp(ch[0], z.a), pp(ch[1], z.b)) > 0)) bad('brbutE: the two CH₃ groups should be cis (the E/Z ≠ cis/trans example)'); }
+for (const l of [...K.LEARN, ...K.MISSIONS]) l.ch.forEach(s => { const c = K.parseCh(s); if (c.k !== 'ez') return; const m = K.MOL[c.a];
+  if (!ok(m && m.ez)) bad(`${l.t}: ${s} has no E/Z label`); else if (m.n && !l.beyond && !ok(false)) bad(`${l.t}: ${s} asks for R/S in a CHEM 3B level`); });
+
+console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/trans, textbook cases, levels');
+{ const D = (a, b) => K.V.len(K.V.sub(a, b)), ang = (u, v) => Math.acos(K.V.dot(K.V.norm(u), K.V.norm(v))) * 180 / Math.PI;
+  [false, true].forEach(f => { const g = K.chair3D(f);
+    for (let k = 0; k < 6; k++){ const p = g.ring[k], q = g.ring[(k + 1) % 6], o = g.ring[(k + 5) % 6];
+      if (!ok(Math.abs(D(p, q) - 1.54) < .01)) bad(`chair: ring bond ${k} is ${D(p, q).toFixed(3)}`);
+      const ra = ang(K.V.sub(q, p), K.V.sub(o, p)); if (!ok(ra > 108 && ra < 113)) bad(`chair: ring angle ${ra.toFixed(1)}`);
+      const ae = ang(K.V.sub(g.ax[k], p), K.V.sub(g.eq[k], p)); if (!ok(Math.abs(ae - 109.5) < .2)) bad(`chair: axial/equatorial angle ${ae.toFixed(1)}`);
+      if (!ok(Math.abs(ang(K.V.sub(g.ax[k], p), [0, 0, 1]) - (K.chPuck(k, f) > 0 ? 0 : 180)) < .01)) bad('chair: axial bonds must be parallel to the ring axis');
+      [g.ax[k], g.eq[k]].forEach(e => [q, o].forEach(n => { const a2 = ang(K.V.sub(e, p), K.V.sub(n, p)); if (!ok(a2 > 104 && a2 < 114)) bad(`chair: substituent angle ${a2.toFixed(1)} at C${k + 1}`); })); } });
+  for (const [id, C] of Object.entries(K.CHAIRS)){ const a = K.chPos(id, false), b = K.chPos(id, true);
+    Object.keys(C.sub).forEach(n => { if (!ok(a[n] !== b[n])) bad(`${id}: C${n} must swap axial/equatorial in a ring flip`); if (!ok(K.CH_A[C.sub[n][0]] > 0)) bad(`${id}: no strain value for ${C.sub[n][0]}`); });
+    const sum = f => { const p = K.chPos(id, f); return Math.round(Object.keys(C.sub).reduce((s, n) => s + (p[n] === 'ax' ? K.CH_A[C.sub[n][0]] : 0), 0) * 10) / 10; };
+    [false, true].forEach(f => { if (!ok(K.chStrain(id, f) === sum(f))) bad(`${id}: strain ${K.chStrain(id, f)} vs ${sum(f)}`); });
+    /* faces from the 3-D drawing: the group's bond end lies on its face (+z up) relative to its carbon */
+    [false, true].forEach(f => { const g = K.chair3D(f), p = K.chPos(id, f); Object.entries(C.sub).forEach(([n, [t, fc]]) => { const k = n - 1, e = p[n] === 'ax' ? g.ax[k] : g.eq[k];
+      if (!ok((e[2] - g.ring[k][2]) * (fc === 'u' ? 1 : -1) > 0)) bad(`${id}: C${n} ${t} is drawn on the wrong face`); }); });
+    const ns = Object.keys(C.sub); if (ns.length === 2){ const rel = K.chRel(id), want = /^cis-/.test(C.name) ? 'cis' : /^trans-/.test(C.name) ? 'trans' : null;
+      if (!ok(rel === want)) bad(`${id}: faces say ${rel}, name says ${want}`);
+      const iso = K.chIso(id), r2 = iso[ns[0]][1] === iso[ns[1]][1] ? 'cis' : 'trans'; if (!ok(r2 !== rel)) bad(`${id}: the isomer must switch cis/trans`); }
+    const svg = K.chairSVG(id, false, {locs: 1}); if (!ok(/^<svg[^>]*viewBox/.test(svg) && !/NaN/.test(svg))) bad(`${id}: chair drawing`); }
+  const T = [['mecy', 7.6, 0], ['tbu', 22.8, 0], ['cis13', 15.2, 0], ['trans13', 7.6, 7.6], ['cis12', 7.6, 7.6], ['trans12', 0, 15.2], ['cis14', 7.6, 7.6], ['trans14', 0, 15.2], ['tbuMe', 7.6, 22.8]];
+  T.forEach(([id, x, y]) => { const e = [K.chStrain(id, false), K.chStrain(id, true)].sort((p, q) => p - q), w = [x, y].sort((p, q) => p - q); if (!ok(e[0] === w[0] && e[1] === w[1])) bad(`${id}: chair strains ${e}, textbook ${w}`); });
+  if (!ok([false, true].some(f => Object.values(K.chPos('mentholCh', f)).every(p => p === 'eq')))) bad('menthol: one chair must have all three groups equatorial');
+  if (!ok([false, true].some(f => K.chPos('tbuMe', f)[1] === 'eq' && K.chStrain('tbuMe', f) === 7.6))) bad('tbuMe: best chair = tert-butyl equatorial, methyl axial');
+  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same'].includes(c.v))) bad(`${t}: ${s} unknown question`);
+    if (!ok(!!l.beyond)) bad(`${t}: ${s} chairs are for organic majors only`); if ((c.v === 'cis' || c.v === 'same') && !ok(Object.keys((K.CHAIRS[c.a] || {sub: {}}).sub).length === 2)) bad(`${t}: ${s} needs two groups`); }); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);

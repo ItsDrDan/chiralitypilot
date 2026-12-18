@@ -60,5 +60,10 @@ Same styles as sections 4 and 5 above. Until these exist the game shows an emoji
 - Made with ChatGPT 2026-12-17 from a style sheet of four older tiles (full PNGs in Study Games/Chirality Pilot art source/v116-rs-tiles). ART_TODO is now empty.
 - Mission tiles, same round style as section 4, 136 px WebP: **Paper Priorities** (paper with a wedge-and-dash molecule and 1 2 3 4), **Fischer Flip** (a Fischer cross with a curved arrow), **Newman Station** (a station seen end-on like a Newman projection), **Full Names** (a name badge reading (2R,3S)), **Blueprint Bay** (a blueprint of a molecule with a pencil; build from the name), **Translator Ring** (a cross, a circle with spokes and a zigzag joined by arrows; drawing conversions). Files assets/tile-rs5.webp to tile-rs10.webp.
 
-## 11. v1.17 picture (to do)
-- One mission tile, same round style as section 4, 136 px WebP: **Spin Station** (a space station seen end-on like a Newman projection, its outer ring turning, with a curved arrow and a small energy hill). File assets/tile-rs11.webp; then remove rs11 from ART_TODO in index.html (it shows 🔄 until then).
+## 11. v1.17–v1.19 pictures (done)
+- Four mission tiles, same round style as section 4, 136 px WebP, made together in one ChatGPT zip:
+  - **Spin Station** (rs11): a space station seen end-on like a Newman projection, its outer ring turning, with a curved arrow and a small energy hill. File assets/tile-rs11.webp.
+  - **Double-Bond Dock** (ez1, CHEM 3B): two ships docked by a double bridge (C=C), one on each side, like an E/Z alkene. File assets/tile-ez1.webp.
+  - **Mixed Signals** (ez2, majors): a double bond and a starred chiral carbon side by side with signal flags, for names like (2E,4S); no letters in the picture. File assets/tile-ez2.webp.
+  - **Chair Lift** (ch1, majors): a cyclohexane chair shape as a ski-lift chair over a planet, with up/down (axial) and outward (equatorial) arrows. File assets/tile-ch1.webp.
+- Done 2026-12-18 (ChatGPT zip chair-tiles.zip; full PNGs in Study Games/Chirality Pilot art source/v119-tiles). ART_TODO is empty.
