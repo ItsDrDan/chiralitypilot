@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- ============================================================================
  CHIRALITY PILOT!  ·  ItsDrDan  ·  CHEM 3B  ·  3-D arcade game for chirality (original design)
  Pilot a small ship around slowly turning 3-D molecules:
@@ -260,6 +260,26 @@ table.skill{margin:10px auto 4px;border-collapse:collapse;font-size:.95rem;text-
 @media(max-width:700px){.app{padding:10px}.hero{padding:12px 14px}.subtitle{display:none}.logo{width:76px;flex-basis:76px}.stats{width:100%}.stat{flex:1;min-width:0}
  .toprow h2{font-size:21px}.task{font-size:17px}.card{padding:14px}#practice{padding:12px}.choices.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.opt{font-size:15.5px;padding:8px}.big{font-size:22px}
  .hud{font-size:12.5px}.ghint{display:none}.fb .pic{width:104px}}
+/* ---- v1.21 phone turned sideways (short landscape): notch padding, and while playing the 3-D view sits on the left (sticky, full height) with the question and buttons on the right ---- */
+.toast{bottom:calc(22px + env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-height:500px){
+ .app{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+ body.landplay #practice{padding:10px 12px 14px}
+ body.landplay #practice .toprow{gap:8px;align-items:center;margin-bottom:8px}body.landplay #modeTitle{font-size:18px;line-height:1.15}body.landplay #modeSub{font-size:12px}
+ body.landplay #practice .stats{gap:6px}body.landplay #practice .stat{padding:3px 10px;min-height:0}body.landplay #practice .stat b{font-size:16px}body.landplay #practice .stat small{font-size:11px}
+ body.landplay #backBtn{min-height:40px;padding:4px 12px}
+ body.landplay #play{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:14px;align-items:start}
+ body.landplay #play>*{grid-column:2;min-width:0}
+ body.landplay #play>#stage{grid-column:1;grid-row:1/-1;position:sticky;top:max(6px,env(safe-area-inset-top));margin:0;align-self:start}
+ body.landplay #play>#coach{margin-top:0;font-size:14px;padding:8px 10px}body.landplay #play>#coach .cbot,body.landplay #play>#coach img{width:34px;height:34px}
+ body.landplay #task{font-size:17px;margin:0 0 6px}
+ body.landplay .paperbig svg.paper{max-height:calc(100dvh - 60px)}body.landplay .paperbig .two svg.paper,body.landplay .paperbig .pg2 svg.paper{max-height:calc(100dvh - 96px)}
+ body.landplay .paperbig .ezfig svg{max-height:calc(100dvh - 60px)}body.landplay .paperbig svg.paper.newman{max-width:min(440px,calc(100dvh - 70px))}
+ body.landplay .chbrow{grid-template-columns:1fr 1fr}body.landplay .chbl{grid-column:1/-1}
+ body.landplay .ntwrap.two{flex-wrap:nowrap;gap:6px}body.landplay .ntwrap.two figure{flex:1 1 0;min-width:0}body.landplay .ntwrap.two svg{max-height:calc(100dvh - 110px)}
+ body.landplay .ntwrap figcaption{font-size:12px}
+ body.landplay.tallstage #play>#stage{position:relative;top:auto}
+}
 @media(max-height:480px) and (orientation:landscape){.hero{padding:8px 14px}.hero h1{font-size:24px}.subtitle,.dd-steps{display:none}.logo{width:56px;flex-basis:56px}.task small{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ---- slim header on big screens: title bar + one row of help/daily + compact mode tabs, so the deck shows without scrolling ---- */
@@ -1623,10 +1643,11 @@ function stageInit(){STG.cv=$('cv');STG.t0=performance.now();STG.ctx=STG.cv.getC
  cv.addEventListener('keydown',keyStage);
  cv.addEventListener('focus',paintGhint);cv.addEventListener('blur',paintGhint);
  $('paperBtn').onclick=()=>{ui.paper=!ui.paper;saveUI();S.flatNow=ui.paper;paperRefresh()};document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-flat]');if(!b||!S.ch||!S.playing)return;paperQ(1);flattenPlay($('paperBig'),M_(S.ch.a),{cap:'the same molecule, drawn on paper'});b.remove()});$('spinBtn').onclick=()=>{STG.spin=!STG.spin;STG.userSpin=STG.spin;paintSpin();kick()};$('turnL').onclick=()=>turnAll(0,-Math.PI/6);$('turnR').onclick=()=>turnAll(0,Math.PI/6);$('turnU').onclick=()=>turnAll(Math.PI/6,0);
- addEventListener('resize',()=>{if(S.playing){deskPlay();sizeStage();kick()}else if(S.mode!=='test'&&$('qArea').querySelector('.deck,.pmap')&&S.deskOn!==matchMedia('(min-width:1100px)').matches)showMap()});document.addEventListener('visibilitychange',()=>{kick();if(!document.hidden&&!S.playing&&!PROJ&&window.renderToday)renderToday()});paintSpin()}
+ addEventListener('orientationchange',()=>setTimeout(()=>dispatchEvent(new Event('resize')),300));
+ addEventListener('resize',()=>{if(S.playing){const sw=deskPlay();sizeStage();kick();if(sw)goTop()}else if(S.mode!=='test'&&$('qArea').querySelector('.deck,.pmap')&&S.deskOn!==matchMedia('(min-width:1100px)').matches)showMap()});document.addEventListener('visibilitychange',()=>{kick();if(!document.hidden&&!S.playing&&!PROJ&&window.renderToday)renderToday()});paintSpin()}
 function paintSpin(){$('spinBtn').setAttribute('aria-pressed',!STG.spin);$('spinBtn').textContent=STG.spin?'⏸':'▶';$('spinBtn').setAttribute('aria-label',STG.spin?'Stop the spin':'Start the spin')}
 function sizeStage(){const w=$('stage').clientWidth||600,two=STG.slots.length===2,big=innerWidth>=1500,floor=Math.min(280,Math.round(innerHeight*.62));STG.dpr=Math.min(window.devicePixelRatio||1,STG.low?1:2);
- const h=document.body.classList.contains('deskplay')?Math.round(Math.max(floor,Math.min(w*.8,innerHeight*.76,880))):PROJ?Math.round(Math.max(300,Math.min(w*.6,innerHeight*(big?.6:.5)))):w<560?Math.round(Math.max(floor,two?Math.min(w*1.45,innerHeight*.72):Math.min(w,innerHeight*.72))):Math.round(Math.max(floor,Math.min(w*.62,big?760:520,innerHeight*(big?.66:.6))));STG.w=w;STG.h=h;STG.u=w>=900?Math.min(2,w/720):1;
+ const h=document.body.classList.contains('landplay')?Math.round(Math.max(200,Math.min(innerHeight-16,w*1.1))):document.body.classList.contains('deskplay')?Math.round(Math.max(floor,Math.min(w*.8,innerHeight*.76,880))):PROJ?Math.round(Math.max(300,Math.min(w*.6,innerHeight*(big?.6:.5)))):w<560?Math.round(Math.max(floor,two?Math.min(w*1.45,innerHeight*.72):Math.min(w,innerHeight*.72))):Math.round(Math.max(floor,Math.min(w*.62,big?760:520,innerHeight*(big?.66:.6))));STG.w=w;STG.h=h;STG.u=w>=900?Math.min(2,w/720):1;
  STG.cv.width=Math.round(w*STG.dpr);STG.cv.height=Math.round(h*STG.dpr);STG.cv.style.height=h+'px';STG.ctx.setTransform(STG.dpr,0,0,STG.dpr,0,0);layoutSlots()}
 /* a slot = one molecule on screen with its own turn (quaternion), marks and box */
 function mkSlot(M,q){const R=Math.max(1.5,...M.P.map(p=>Math.hypot(...p)))+.6;return {M,q:q||startQ(M),R,mk:{star:{},glow:{},ring:{},num:{},lab:{},glab:{}},box:null,pos:[]}}
@@ -1820,7 +1841,10 @@ function startLevel(L,i){S.def=L;S.lvIndex=i;S.list=L.ch.map(parseCh);begin()}
 function startTest(){const pool=[...new Set(missions().flatMap(l=>l.ch))];const byK=k=>shuf(pool.filter(s=>parseCh(s).k===k));
  let pickN=[['tag',2],['gate',1],['ez',1],['dock',1],['pol',1],[pick(['swap','fm','epi']),1],['ano',1],[pick(['pm','pg','flip','pt','fx','xf','hw']),1]];if(beyond())pickN=[['tag',1],['gate',1],['dock',1],['rs',1],['rp',1],['rf',1],['rn',1],['rd',1],['cv',1],['ez',1],['ch',1]];let list=pickN.flatMap(([k,n])=>byK(k).slice(0,n));list=shuf(list).slice(0,beyond()?10:8);
  S.def={id:'test',t:'Hyperdrive'};S.list=list.map(parseCh);S.testT0=Date.now();S.firstTry=0;begin()}
-function deskPlay(){document.body.classList.toggle('deskplay',!!S.playing&&!PROJ&&matchMedia('(min-width:1100px)').matches)}
+const LAND_Q='(orientation:landscape) and (max-height:500px)';
+let LAND_RO=null;function landTall(){const st=$('stage');document.body.classList.toggle('tallstage',document.body.classList.contains('landplay')&&st.offsetHeight>innerHeight-12)}
+function deskPlay(){if(!LAND_RO&&window.ResizeObserver){LAND_RO=new ResizeObserver(landTall);LAND_RO.observe($('stage'))}const desk=!!S.playing&&!PROJ&&matchMedia('(min-width:1100px)').matches,land=!!S.playing&&!PROJ&&!desk&&matchMedia(LAND_Q).matches,was=document.body.classList.contains('landplay');
+ document.body.classList.toggle('deskplay',desk);document.body.classList.toggle('landplay',land);landTall();return land!==was}
 function begin(){$('practice').classList.remove('onmap');document.body.classList.remove('deckmap');S.ci=0;S.misses=0;S.score=0;S.combo=1;S.firstTry=0;S.res=[];S.playing=true;$('qArea').innerHTML='';$('play').classList.remove('hidden');$('backBtn').hidden=false;
  $('modeTitle').innerHTML=`${S.def.daily?'':MODES.find(m=>m.id===S.mode).icon+' '}${esc(S.def.t)}<small id="modeSub">${S.def.proj?'Class vote · nothing is saved':S.def.cvd?'6 timed · each miss adds 10 s':S.def.focus?'5 like the one you missed · about a minute':S.def.daily?'3 quick ones, new every day':S.mode==='learn'?'Lesson':S.mode==='missions'?'Mission':'Test yourself'}${S.def.sec&&S.def.sec.length&&S.mode!=='test'?' · '+S.def.sec.map(k=>params.get('view')==='lab'?`📖 ${k}`:`<a href="${bookURL(k)}" target="_blank" rel="noopener" title="${BOOK[k][0]}">📖 ${k}</a>`).join(' '):''}</small>`;
  const learn=(S.mode==='learn'||S.def.focus)&&S.def.coach;$('coach').classList.toggle('hidden',!learn);if(learn){$('coach').innerHTML=`${NAV('nav','🎓')}${shortCoach(S.def.coach,S.def.rule)}${cardHTML(S.def.card)}`;const mb=$('coach').querySelector('.cmore');if(mb)mb.onclick=()=>{const r=$('coach').querySelector('.crest');r.hidden=!r.hidden;mb.setAttribute('aria-expanded',String(!r.hidden));mb.textContent=r.hidden?'More ▸':'Less ▴'}}
