@@ -1164,7 +1164,7 @@ function txtW(t, fs){ let w = 0; for (const ch of t) w += (/[₀-₉⁰-⁹⁺�
 let MCTX = null; function measT(t, fs, wt = 700){ if (!t) return 0; if (typeof document === 'undefined') return txtW(t, fs);
   MCTX = MCTX || document.createElement('canvas').getContext('2d'); MCTX.font = `${wt} ${fs}px system-ui,sans-serif`; return MCTX.measureText(t).width; }
 /* left and right extent of a label placed by atomText, measured from the bond end */
-function atomSpan(t, el, fs = 15, wt = 700){ const i = Math.max(0, t.indexOf(el)), pre = measT(t.slice(0, i), fs, wt), w = measT(t[i] || '', fs, wt); return [pre + w / 2, measT(t, fs, wt) - pre - w / 2]; }
+function atomSpan(t, el, fs = 15, wt = 700){ const i = Math.max(0, typeof LEFTSET !== 'undefined' && LEFTSET.has(t) ? t.lastIndexOf(el) : t.indexOf(el)), pre = measT(t.slice(0, i), fs, wt), w = measT(t.substr(i, t.substr(i, el.length) === el ? el.length : 1) || '', fs, wt); return [pre + w / 2, measT(t, fs, wt) - pre - w / 2]; }
 function atomText(x, y, t, el, attrs = '', fs = 15, wt = 700){ const yy = typeof y === 'number' ? y.toFixed(1) : y, l = atomSpan(t, el, fs, wt)[0];
   return `<text x="${(x - l).toFixed(1)}" y="${yy}" style="text-anchor:start"${attrs}>${t}</text>`; }
 function paperSVG(M, lay, opt = {}){ const g = M.g, L = adj(g), U = 34, rot = opt.rot || 0, cs = Math.cos(rot), sn = Math.sin(rot), mir = opt.mirror ? -1 : 1;
@@ -1175,7 +1175,7 @@ function paperSVG(M, lay, opt = {}){ const g = M.g, L = adj(g), U = 34, rot = op
     if (a.el === 'H'){ lab[k] = 'H'; return; }
     const p = at(k), side = L[k].filter(e => lay.idx.has(e.k)).reduce((s, e) => s + at(e.k)[0] - p[0], 0);
     const hs = h ? 'H' + SUBN(h) : ''; lab[k] = side > 0.1 && hs ? hs + a.el + q : a.el + hs + q; });
-  /* a CH₂OH on a chiral carbon is written out as CH₂OH (HOCH₂ when it points left), the way it is drawn in class */
+  /* a CH₂OH on a chiral carbon is written out as CH₂OH (HOH₂C when it points left), the way it is drawn in class */
   const hide = new Set(lay.hidden || []), cc = new Set(M.cc || []); hide.forEach(k => { delete lab[k]; });
   lay.ids.forEach(k => { const a = g.a[k]; if (a.el !== 'C' || a.q || hCount(g, k) !== 2) return; const hv = L[k].filter(e => g.a[e.k].el !== 'H');
     if (hv.length !== 2 || hv.some(e => e.o !== 1)) return; const o = hv.find(e => g.a[e.k].el === 'O'), c = hv.find(e => g.a[e.k].el === 'C');
@@ -1223,7 +1223,12 @@ function paperSVG(M, lay, opt = {}){ const g = M.g, L = adj(g), U = 34, rot = op
    One row per carbon between the two ends. A chiral row: the chain neighbors go back (up and down), the side groups come toward
    you (left and right). opt.flip[c] swaps one row's left and right; opt.tb turns the ends around (rows read bottom to top, the
    sides stay): on a one-row projection that is one swap. */
-const LEFTLAB = t => ({'OH': 'HO', 'NH₃⁺': 'H₃N⁺', 'NH₂': 'H₂N', 'SH': 'HS', 'CH₂OH': 'HOCH₂'})[t] || t;
+/* a group on a left-pointing bond is written backwards (HOH₂C, H₃CH₂C), so the atom on the bond comes last and sits on the bond end */
+const LEFTMAP = {'OH': 'HO', 'NH₃⁺': 'H₃N⁺', 'NH₂': 'H₂N', 'SH': 'HS', 'O⁻': '⁻O', 'CH₂OH': 'HOH₂C', 'CH₃': 'H₃C', 'CH₂CH₃': 'H₃CH₂C', 'CH₂CH₂CH₃': 'H₃CH₂CH₂C',
+  'CH(CH₃)₂': '(H₃C)₂HC', 'C(CH₃)₃': '(H₃C)₃C', 'CH₂CH(CH₃)₂': '(H₃C)₂HCH₂C', 'COOH': 'HOOC', 'COO⁻': '⁻OOC', 'CHO': 'OHC', 'CN': 'NC', 'C₆H₅': 'H₅C₆',
+  'CH₂C₆H₅': 'H₅C₆H₂C', 'CH₂SH': 'HSH₂C', 'CH₂Br': 'BrH₂C', 'CH₂NH₂': 'H₂NH₂C', 'CH₂NH₃⁺': '⁺H₃NH₂C', 'CH₂COOH': 'HOOCH₂C', 'COCH₃': 'H₃COC', 'COCH₂OH': 'HOH₂COC',
+  'OCH₃': 'H₃CO', 'NHCH₃': 'H₃CHN', 'CH₂CH₂OH': 'HOH₂CH₂C', 'CH=CH₂': 'H₂C=HC'};
+const LEFTSET = new Set(Object.values(LEFTMAP)), LEFTLAB = t => LEFTMAP[t] || t;
 function fischerData(M, opt = {}){ const d = M.dl, g = M.g; if (!d) return null; let top, bot, rows;
   const hOf = c => adj(g)[c].map(e => e.k).find(k => g.a[k].el === 'H');
   if (d.aa){ rows = [{c: d.c, up: d.up, down: d.down, het: d.het, h: hOf(d.c), side: d.side}]; top = groupText(g, d.c, d.up); bot = groupText(g, d.c, d.down); }
@@ -1257,7 +1262,9 @@ function haworthData(M, opt = {}){ const R = M.ring, g = M.g, P = M.P; if (!R ||
   return {ring, pts: ring.map((a, i) => ({a, x: xy[i][0], y: xy[i][1]})), subs}; }
 function haworthSVG(M, hd, opt = {}){ const U = 50, X = x => x * U, Y = y => y * U, out = [], top = [], nr = hd.pts.length, g = M.g;
   /* line lengths: groups on the back carbon point up (a short H down is left out), front carbons have short up lines so their labels sit inside the ring */
-  const len = (s, dir) => s.y < -.5 ? (dir > 0 ? 28 : 14) : s.y > .3 ? (dir > 0 ? 20 : 30) : 30;
+  /* an L sugar's back CH₂OH goes down and outward: the side carbon next to it then gets a short up line, so its label sits below that CH₂OH */
+  const bk = hd.subs.find(s => s.y < -.5 && g.a[s.down] && g.a[s.down].el !== 'H'), bsx = bk ? Math.sign(bk.x) : 0;
+  const len = (s, dir) => s.y < -.5 ? (dir > 0 ? 28 : 14) : s.y > .3 ? (dir > 0 ? 20 : 30) : dir > 0 && bsx && Math.sign(s.x) === bsx ? 5 : 30;
   hd.pts.forEach((p, i) => { const q = hd.pts[(i + 1) % nr], front = (p.y + q.y) / 2 > .1, ox = p.a === hd.ring[0] ? 1 : 0, oy = q.a === hd.ring[0] ? 1 : 0;
     const A = [X(p.x), Y(p.y)], B = [X(q.x), Y(q.y)], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), a0 = ox ? 11 / l : 0, b0 = oy ? 11 / l : 0;
     out.push(`<line x1="${(A[0] + dx * a0).toFixed(1)}" y1="${(A[1] + dy * a0).toFixed(1)}" x2="${(B[0] - dx * b0).toFixed(1)}" y2="${(B[1] - dy * b0).toFixed(1)}"${front ? ' class="hwf"' : ''}/>`); });
@@ -1267,7 +1274,7 @@ function haworthSVG(M, hd, opt = {}){ const U = 50, X = x => x * U, Y = y => y *
     const back = s.y < -.5, Lu = len(s, 1), Ld = len(s, -1), dropDown = back && g.a[s.down].el === 'H';
     out.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y - Lu}"/>`); top.push(atomText(x, y - Lu - 5, lab(s.tu), s.tu[0], st, 19));
     if (back && !dropDown){ /* a heavy group pointing down from a back carbon (an L sugar's CH₂OH) goes down and outward, clear of the ring */
-      const sx = s.x < 0 ? -1 : 1, ex = x + sx * 44, ey = y + 12; out.push(`<line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}"/>`); top.push(`<text x="${ex + sx * 26}" y="${ey + 6}"${st}>${lab(s.td)}</text>`); }
+      const sx = s.x < 0 ? -1 : 1, ex = x + sx * 46, ey = y + 7; out.push(`<line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}"/>`); top.push(atomText(ex + sx * 9, ey + 6, lab(s.td), s.td[0], st, 19)); { const sp = atomSpan(lab(s.td), s.td[0], 19); lx0 = Math.min(lx0, ex + sx * 9 - sp[0] - 6); lx1 = Math.max(lx1, ex + sx * 9 + sp[1] + 6); } }
     else if (!dropDown){ out.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y + Ld}"/>`); top.push(atomText(x, y + Ld + 15, lab(s.td), s.td[0], st, 19)); }
     y0 = Math.min(y0, y - Lu - 24); y1 = Math.max(y1, y + Ld + 24);
     [[s.tu, Lu], dropDown || back ? null : [s.td]].forEach(q => { if (!q) return; const sp = atomSpan(lab(q[0]), q[0][0], 19); lx0 = Math.min(lx0, x - sp[0] - 6); lx1 = Math.max(lx1, x + sp[1] + 6); });
@@ -2498,7 +2505,7 @@ function wpSVG(M,c0,pos,o={}){const cx=150,cy=96,R=54,T=k=>groupText(M.g,c0,k),p
   else if(sl==='d'){const nx=-y,ny=-x;let d='';for(let t=1;t<=6;t++){const u=t/6.4,qx=bx+(ex-bx)*u,qy=by+(ey-by)*u,hw=6.5*u;d+=`M${(qx+nx*hw).toFixed(1)} ${(qy+ny*hw).toFixed(1)}L${(qx-nx*hw).toFixed(1)} ${(qy-ny*hw).toFixed(1)}`}parts.push(`<path class="pd" d="${d}"/>`)}
   else parts.push(`<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`);
   const k=pos[sl],lx=cx+x*(R+19),ly=cy-y*(R+17);
-  if(k!=null){const left=x<-.3,t=left?LEFTLAB(T(k)):T(k),el=M.g.a[k].el,sp=atomSpan(t,el),ax=left?lx+10-sp[1]:x>.3?lx-10+sp[0]:lx-(sp[1]-sp[0])/2;top.push(atomText(ax,ly+5.5,t,el,o.sel===sl?' class="psel"':''))}
+  if(k!=null){const left=x<-.3,t=left?LEFTLAB(T(k)):T(k),el=M.g.a[k].el;top.push(atomText(lx,ly+5.5,t,el,o.sel===sl?' class="psel"':''))}
   if(o.tap)taps.push(`<circle class="ptap${o.sel===sl?' on':''}" data-s="${sl}" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="21" tabindex="0" role="button" aria-label="${WP_NAME[sl]}: ${k!=null?T(k):'empty'}"></circle>`+(k==null?`<text class="wpq" x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}">?</text>`:''))});
  const desc=`Wedge-and-dash drawing of one carbon. `+Object.keys(WP_SLOT).map(sl=>`${WP_NAME[sl]}: ${pos[sl]!=null?T(pos[sl]):'empty'}`).join('. ')+'.';
  return `<svg class="paper wp" viewBox="0 0 300 192" width="300" height="192" role="${o.tap?'group':'img'}" aria-label="${(o.label?o.label+': ':'')+desc}">${parts.join('')}<text class="wpc" x="${cx}" y="${cy+5.5}">C</text>${taps.join('')}${top.join('')}</svg>`}
