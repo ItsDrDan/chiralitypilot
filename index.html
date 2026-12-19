@@ -1459,6 +1459,7 @@ function chIso(id){ const C = CHAIRS[id], ns = Object.keys(C.sub), sub = {}; ns.
 function chairSVG(id, flip, opt = {}){ const C = opt.sub ? {sub: opt.sub} : CHAIRS[id], g = opt.t != null ? chairBlend(flip, opt.t) : chair3D(flip), t = 22 * Math.PI / 180, S = 46;
   const P = v => [v[0] * S, -(v[2] * 1.8 + v[1] * .35) * S], out = [], top = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   const grow = (x, y, w = 4, hh = 4) => { x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - hh); y1 = Math.max(y1, y + hh); };
+  const LBOX = [], hitBox = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   const ln = (a, b, st) => { const [x1_, y1_] = P(a), [x2, y2] = P(b); grow(x1_, y1_); grow(x2, y2); out.push(`<line x1="${x1_.toFixed(1)}" y1="${y1_.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"${st ? ` style="${st}"` : ''}/>`); };
   for (let k = 0; k < 6; k++) ln(g.ring[k], g.ring[(k + 1) % 6], g.ring[k][1] + g.ring[(k + 1) % 6][1] < -1 ? 'stroke-width:4.6' : '');
   const pos = chPos(id, flip), mk = opt.mark || {};
@@ -1468,11 +1469,16 @@ function chairSVG(id, flip, opt = {}){ const C = opt.sub ? {sub: opt.sub} : CHAI
     if (opt.place && !pl){ ln(g.ring[k], sh(g.ax[k]), 'stroke:#9aa3c0;stroke-width:2;stroke-dasharray:3 4'); ln(g.ring[k], sh(g.eq[k]), 'stroke:#9aa3c0;stroke-width:2;stroke-dasharray:3 4');
       if (opt.locs) top.push(`<text class="ploc" x="${(cx0 - Math.cos(k * Math.PI / 3) * 20).toFixed(1)}" y="${(cy0 + (g.ring[k][2] > 0 ? 15 : -5)).toFixed(1)}" text-anchor="middle">C${n}</text>`); return; }
     const col = mk[n], st = col ? `stroke:${col};stroke-width:4` : ''; ln(g.ring[k], gp, st); ln(g.ring[k], hp, 'stroke:#9aa3c0;stroke-width:2');
-    const [gx, gy] = P(gp), [hx, hy] = P(hp), [cx, cy] = P(g.ring[k]), lab = (x, y, s, el, c) => { const left = x < cx - 3, dy = y < cy ? -6 : 14, tt = left ? LEFTLAB(s) : s;
-      const sp = atomSpan(tt, el), ax_ = left ? x - sp[1] - 2 : x + 2; grow(ax_ - sp[0], y + dy - 14, 4, 4); grow(ax_ + sp[1], y + dy + 4, 4, 4);
+    const [gx, gy] = P(gp), [hx, hy] = P(hp), [cx, cy] = P(g.ring[k]), lab = (x, y, s, el, c) => { const left = x < cx - 3, tt = left ? LEFTLAB(s) : s;
+      const sp = atomSpan(tt, el), ax_ = left ? x - sp[1] - 2 : x + 2, box = d => [ax_ - sp[0], y + d - 12, ax_ + sp[1], y + d + 3];
+      /* below or above the bond end; if that box hits a label already drawn, use the other side */
+      let dy = y < cy ? -6 : 14; if (LBOX.some(o => hitBox(o, box(dy)))) { const d2 = dy < 0 ? 14 : -6; if (!LBOX.some(o => hitBox(o, box(d2)))) dy = d2; } LBOX.push(box(dy)); grow(ax_ - sp[0], y + dy - 14, 4, 4); grow(ax_ + sp[1], y + dy + 4, 4, 4);
       const a = atomText(ax_, y + dy, tt, el); top.push(c ? a.replace('style="text-anchor:start"', `style="text-anchor:start;fill:${c}"`) : a); };
+    /* a lone H sits centered just past the end of its bond, along the bond's direction (groups keep the side placement above) */
+    const labH = (x, y) => { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1, tx_ = x + dx / d * 8, ty_ = y + dy / d * 8, sp = atomSpan('H', 'H'), ax_ = tx_ - (sp[1] - sp[0]) / 2;
+      LBOX.push([ax_ - sp[0], ty_ - 7, ax_ + sp[1], ty_ + 6]); grow(ax_ - sp[0], ty_ - 9, 4, 4); grow(ax_ + sp[1], ty_ + 9, 4, 4); top.push(atomText(ax_, ty_ + 5, 'H', 'H')); };
     const el = /^O/.test(tx) ? 'O' : /^(Cl|Br|F)$/.test(tx) ? tx : 'C';
-    lab(gx, gy, tx, el, col); lab(hx, hy, 'H', 'H');
+    lab(gx, gy, tx, el, col); labH(hx, hy);
     if (opt.locs){ top.push(`<text class="ploc"${col ? ` style="fill:${col};font-weight:800"` : ''} x="${(cx - Math.cos(k * Math.PI / 3) * 20).toFixed(1)}" y="${(cy + (g.ring[k][2] > 0 ? 15 : -5)).toFixed(1)}" text-anchor="middle">C${n}</text>`); } });
   const pad = 12; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
   const desc = opt.place ? Object.entries(C.sub).map(([n, [tx]]) => `C${n}: ${opt.place[n] ? tx + ' placed ' + (opt.place[n] === 'ax' ? 'axial' : 'equatorial') : 'empty'}`).join('; ') : Object.entries(C.sub).map(([n, [tx, f]]) => `C${n}: ${tx} ${pos[n] === 'ax' ? 'axial' : 'equatorial'}, pointing ${f === 'u' ? 'up' : 'down'}`).join('; ');
@@ -2884,6 +2890,7 @@ if(PROJ)document.body.classList.add('proj');
 /* deep links: ?mode=&level=N, or ?mol=<id>&task=tag|dock|rs for one molecule */
 (function(){const mid=params.get('mol'),task=params.get('task')||'tag',lv=+params.get('level');
  if(PROJ){buildModes();const rd=params.get('round');if(rd==='newman'&&beyond())startProjNewman();else if(rd==='ez')startProjEz();else if(rd==='paper')startProjPaper();else startProj();return}
+ {const tr=params.get('try');if(tr){try{const c=parseCh(tr);S.mode='missions';S.def={id:'one',t:'Try one',one:1,ch:[tr]};S.list=[c];S.lvIndex=0;begin();if(typeof goTop==='function')goTop();return}catch(e){}}}
  if(mid&&MOL[mid]){const k=task==='dock'&&M_(mid).dl?'dock':task==='rs'&&beyond()?'rs':'tag';S.mode='missions';S.def={id:'one',t:showName(mid),one:1};S.list=[parseCh(k+':'+mid)];S.lvIndex=0;begin();return}
  if(lv&&S.mode!=='test'){const list=S.mode==='learn'?lessons():missions();if(list[lv-1]){startLevel(list[lv-1],lv-1);return}}
  if(!J.xp&&!J.correct&&!params.get('mode')&&!BOOK[SEC_Q]){S.mode='learn';buildModes();S.guide=params.get('view')==='lab'?0:1;startLevel(lessons()[0],0);return}
