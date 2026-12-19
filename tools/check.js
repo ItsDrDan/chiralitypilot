@@ -361,6 +361,9 @@ for (const [id, m] of Object.entries(K.MOL)){ const g = K.parseSmiles(m.smi), zb
 for (const l of [...K.LEARN, ...K.MISSIONS]) l.ch.forEach(s => { const c = K.parseCh(s); if (c.k !== 'ez') return; const m = K.MOL[c.a];
   if (!ok(m && m.ez)) bad(`${l.t}: ${s} has no E/Z label`); else if (m.n && !l.beyond && !ok(false)) bad(`${l.t}: ${s} asks for R/S in a CHEM 3B level`); });
 
+{ /* ⚖️ E/Z team battle: the trap lesson gives at least 4 projector-ready alkenes (one C=C, a drawing, no chiral carbon) */
+  const tr = K.LEARN.find(l => l.id === 'ezTrap').ch.map(x => K.parseCh(x).a).filter(id => { const m = K.MOL[id]; return m.ez && !/,/.test(m.ez) && m.ezloc && !K.mol(id).cc.length; });
+  if (!ok(tr.length >= 4)) bad(`E/Z team battle: only ${tr.length} trap alkenes`); }
 console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/trans, textbook cases, levels');
 { const D = (a, b) => K.V.len(K.V.sub(a, b)), ang = (u, v) => Math.acos(K.V.dot(K.V.norm(u), K.V.norm(v))) * 180 / Math.PI;
   [false, true].forEach(f => { const g = K.chair3D(f);
