@@ -337,6 +337,11 @@ for (const [t, s, c] of ntChecks){ const M = K.mol(c.a), pr = K.ntPair(M); if (!
 { const Mb = K.mol('butane'), nb = K.newmanData(Mb, {pair: K.ntPair(Mb)}), Eb = [0, 1, 2, 3, 4, 5].map(u => K.newmanStrain(Mb, K.newmanTurn(nb, u))).sort((x, y) => x - y).join(', ');
   if (!ok(Eb === '0, 3.8, 3.8, 16, 16, 19')) bad(`butane strain ${Eb}, the textbook 0, 3.8, 3.8, 16, 16, 19`); }
 
+{ /* 🧭 the CHEM 28/29 starting check: each question parses, is an R/S kind, and points at a CHEM 28/29 lesson that teaches that kind, in lesson order */
+  const m = src.match(/const PLACE=(\[\[.*?\]\]);/); if (!ok(!!m)) bad('starting check PLACE list not found'); else { const PL = JSON.parse(m[1].replace(/'/g, '"')), Bl = K.LEARN.filter(l => l.beyond); let last = -1;
+    PL.forEach(([src, id]) => { const c = K.parseCh(src), i = Bl.findIndex(l => l.id === id); if (!ok(i >= 0)) { bad(`starting check ${src}: no CHEM 28/29 lesson ${id}`); return; }
+      if (!ok(Bl[i].ch.some(x => K.parseCh(x).k === c.k))) bad(`starting check ${src}: lesson ${id} has no ${c.k} questions`);
+      if (!ok(i > last)) bad(`starting check ${src}: out of lesson order`); last = i; if (!ok(K.mol(c.a).cc.length >= 1)) bad(`starting check ${src}: no chiral carbon`); }); } }
 console.log('20. E/Z (alkenes): marks, model, name, paper drawings, textbook cases');
 for (const [id, m] of Object.entries(K.MOL)){ const g = K.parseSmiles(m.smi), zb = K.ezBonds(g);
   zb.forEach(z => { if (!ok(g.ez.some(e => (e.a === z.a && e.b === z.b) || (e.a === z.b && e.b === z.a)))) bad(`${id}: C=C ${z.a}-${z.b} can be E or Z but has no / or \\ marks`); });
