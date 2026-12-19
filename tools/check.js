@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
+const K = new Function(core + '\nreturn {newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -99,7 +99,7 @@ for (const L of [...K.LEARN.map(l => ['Lesson ' + l.t, l]), ...K.MISSIONS.map(l 
     used.add(c.a); if (c.b) used.add(c.b);
     if (['rp', 'rf', 'rn'].includes(c.k)) rqChecks.push([t, s, c]);
     if (['rd', 'cv'].includes(c.k)) rdcvChecks.push([t, s, c]);
-    if (c.k === 'nt'){ ntChecks.push([t, s, c]); if (!['anti', 'gauche', 'ecl', 'low', 'high', 'match'].includes(c.v)) bad(`${t}: ${s} unknown goal`); }
+    if (c.k === 'nt'){ ntChecks.push([t, s, c]); if (!['anti', 'gauche', 'ecl', 'low', 'high', 'match', 'plot'].includes(c.v)) bad(`${t}: ${s} unknown goal`); }
     if (['rs', 'rp', 'rf', 'rn', 'rd', 'cv', 'nt'].includes(c.k) && !l.beyond) bad(`${t}: ${s} asks for R/S in a CHEM 3B level`);
     if ((K.MOL[c.a].meso || (c.b && K.MOL[c.b].meso)) && !l.beyond) bad(`${t}: ${s} uses a meso compound in a CHEM 3B level`);
     if (c.k === 'dock' && !ok(!!K.mol(c.a).dl)) bad(`${t}: ${s} has no carbon that sets D/L`);
@@ -310,6 +310,13 @@ for (const [t, s, c] of ntChecks){ const M = K.mol(c.a), pr = K.ntPair(M); if (!
   for (const rot of [0, Math.PI / 3, -Math.PI / 3]){ const nd0 = K.newmanData(M, {pair: pr, rot}), refs = K.ntRefs(M, nd0); let want = null;
     if (!ok(refs.every(k => M.g.a[k].el !== 'H'))) bad(`${t}: ${s} follows an H`);
     if (c.v === 'match'){ want = K.ntWant(M, K.zigLayout(M) || K.rqLayout(M), refs, pr); const r6 = Math.round(want / 60) * 60; if (!ok(Math.abs(want - r6) < 20 && [60, -60, 180, -180].includes(r6))) bad(`${t}: ${s} the drawing's angle is ${want.toFixed(0)}°, not staggered`); }
+    if (c.v === 'plot'){ const E = [0, 1, 2, 3, 4, 5].map(u => K.newmanStrain(M, K.newmanTurn(nd0, u)));
+      /* plot: each turn's pieces add up to its strain, the choices hold the right value and at least 3 values, and the chart has a real peak and valley */
+      E.forEach((e, u) => { const P = K.newmanStrainParts(M, K.newmanTurn(nd0, u)), sum = Math.round(P.reduce((a, p) => a + p.e, 0) * 10) / 10, ch = K.plotChoices(E, u);
+        if (!ok(sum === e)) bad(`${t}: ${s} turn ${u} pieces add to ${sum}, strain ${e}`);
+        if (!ok(ch.includes(Math.round(e * 10) / 10) && ch.length >= 3 && new Set(ch).size === ch.length)) bad(`${t}: ${s} turn ${u} choices ${ch}`);
+        if (!ok((u % 2 === 1) === P.some(p => p.kind === 'ecl'))) bad(`${t}: ${s} turn ${u} eclipsed/staggered mix-up`); });
+      if (!ok(Math.max(...E) > Math.min(...E))) bad(`${t}: ${s} flat chart`); continue; }
     const sol = [0, 1, 2, 3, 4, 5].filter(u => K.ntOkAt(M, nd0, refs, c.v, want, u)); if (!ok(sol.length >= 1 && sol.length <= 3)) bad(`${t}: ${s} has ${sol.length} answers`);
     if (['anti', 'gauche', 'low', 'match'].includes(c.v) && !ok(sol.every(u => u % 2 === 0))) bad(`${t}: ${s} answer is eclipsed`);
     for (let u = 0; u < 6; u++){ const nd = K.newmanTurn(nd0, u), P = K.newmanAs3D(M, nd); if (!ok(M.cc.map(x => K.rsLabel(M.g, P, x)).join('') === w0)) bad(`${t}: ${s} turn ${u} changes R/S`);
