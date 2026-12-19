@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
+const K = new Function(core + '\nreturn {WP_SLOT,wpRS,newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -262,6 +262,19 @@ const canonOf = (M, l) => M.cc.length === 2 && K.symmetric(M) ? [l, [...l].rever
 const lettersP = (M, lay, P) => M.cc.map(x => K.rsLabel(M.g, P, x)).join('');
 const mirrorLay = lay => Object.assign({}, lay, {xy: lay.xy.map(p => [-p[0], p[1]])});
 for (const [t, s, c] of rdcvChecks){ const M = K.mol(c.a), vs = K.cvViews(M), want = M.rs.join ? M.rs.join('') : M.rs;
+  if (c.k === 'rd' && c.v === 'w'){ /* place the groups: one stereocenter; every one of the 24 placements read by the 3-D model agrees with the textbook rule (group 4 on the dash: read 1→2→3; on the wedge: reverse; in the page: swap with the dash group, read, reverse) */
+    if (!ok(M.cc.length === 1)) { bad(`${t}: ${s} needs exactly one chiral carbon`); continue; }
+    const c0 = M.cc[0], o = K.cipOrder(M.g, c0), nb = K.adj(M.g)[c0].map(e => e.k), rank = k => o.indexOf(k) + 1, S2 = K.WP_SLOT;
+    if (!ok(o.length === 4 && nb.every(k => o.includes(k)))) { bad(`${t}: ${s} cannot rank all four groups`); continue; }
+    const cw = (a, b, d) => { const [x1, y1] = S2[a], [x2, y2] = S2[b], [x3, y3] = S2[d]; return (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1) < 0; };
+    const textbook = pos => { const at = {}; Object.entries(pos).forEach(([sl, k]) => { at[rank(k)] = sl; }); let p = Object.assign({}, at), flip = false;
+      if (p[4] === 'w') flip = true; else if (p[4] !== 'd'){ const other = Object.keys(p).find(r => p[r] === 'd'); p[other] = p[4]; p[4] = 'd'; flip = true; }
+      const L = cw(p[1], p[2], p[3]) ? 'R' : 'S'; return flip ? (L === 'R' ? 'S' : 'R') : L; };
+    const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).map(r => [x].concat(r)));
+    let nR = 0; perms(nb).forEach(pm => { const pos = {u: pm[0], l: pm[1], w: pm[2], d: pm[3]}, a = K.wpRS(M, c0, pos), b = textbook(pos); if (a === 'R') nR++; if (!ok(a === b)) bad(`${t}: ${s} placement ${pm.map(k => K.groupText(M.g, c0, k)).join('/')} model ${a}, textbook ${b}`); });
+    if (!ok(nR === 12)) bad(`${t}: ${s} ${nR} of 24 placements read R`);
+    if (!ok(K.wpRS(M, c0, {u: o[0], w: o[1], l: o[2], d: o[3]}) === 'R')) bad(`${t}: ${s} 1 top, 2 wedge, 3 lower left, 4 dash should be clockwise R`);
+    continue; }
   if (c.k === 'rd'){ if (!ok(['p', 'f'].includes(c.v) && vs.includes(c.v))) { bad(`${t}: ${s} cannot be drawn as ${c.v} with every chiral carbon showing`); continue; }
     if (M.cc.length > 1){ const locs = K.rsLocs(M, c.v); if (!ok(M.cc.every(x => locs[x] > 0) && new Set(M.cc.map(x => locs[x])).size === M.cc.length)) bad(`${t}: ${s} needs a carbon number for every center`); }
     for (const x of M.cc){ const i = M.cc.indexOf(x), fl = {[x]: 1};

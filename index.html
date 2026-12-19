@@ -301,7 +301,7 @@ table.skill{margin:10px auto 4px;border-collapse:collapse;font-size:.95rem;text-
 #classBoard{grid-area:brd}
 body.deskplay #ctips[hidden]{display:none}
 svg.paper line,svg.paper path.pd{stroke:#1b2550;stroke-width:2.3;stroke-linecap:round;fill:none}
-svg.paper path.pw{fill:#1b2550}
+svg.paper path.pw{fill:#1b2550}svg.paper.wp .wpc{font:800 17px system-ui,sans-serif;text-anchor:middle;fill:#1b2550;paint-order:stroke;stroke:#fffdf5;stroke-width:6px}svg.paper.wp .wpq{font:800 16px system-ui,sans-serif;text-anchor:middle;fill:#b08a2c;pointer-events:none}.wpchips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.wpg{min-height:52px;font-size:1.1rem;font-weight:800}.wpg.on{outline:3px solid #d09a00;background:#fff6dc}.wpg.used{opacity:.7}.wpg small{color:#2e8b57}
 svg.paper text{font:700 15px system-ui,sans-serif;text-anchor:middle;fill:#1b2550;paint-order:stroke;stroke:#fffdf6;stroke-width:5px;stroke-linejoin:round}
 svg.paper text.pstar{fill:#e0a800;font-size:20px;stroke:none}
 svg.paper text.ploc{fill:#b4561f;font-size:11.5px;font-weight:800}
@@ -1024,7 +1024,7 @@ const LEARN = [
   {id: 'rsFis', t: 'R/S on a Fischer projection', card: 'chiral.cipd', beyond: 1, rule: 'H on a <b>horizontal</b> line points toward you: read 1 → 2 → 3, then flip.', coach: 'On a Fischer projection the <b>horizontal</b> lines come toward you and the vertical lines go back. The H is almost always on a horizontal line, so read 1 → 2 → 3 and <b>flip</b> it. Group 4 on a vertical line: read it as drawn.', ch: ['rf:glyD', 'rf:alaL', 'rf:cysL', 'rf:lacticD']},
   {id: 'rsNew', t: 'R/S on a Newman projection', card: 'chiral.cipd', beyond: 1, rule: 'Front carbon: its 4th group is the back carbon, straight <b>behind</b>. Back carbon: its 4th group is the front carbon, straight <b>at you</b>.', coach: 'A Newman projection looks straight down one C–C bond. The <b>front carbon</b> is where the three front bonds meet; the <b>back carbon</b> is the circle. For the front carbon, the back carbon is its fourth group, straight behind. For the back carbon, the front carbon is its fourth group, pointing straight at you. Turning the back carbon (another conformation) never changes R or S.', ch: ['rn:butanol2', 'rn:chlorobutane2', 'rn:lactic', 'rn:dbbRR']},
   {id: 'rsMany', t: 'Name every center: (2R,3S)', card: 'chiral.cipd', beyond: 1, rule: 'Do each chiral carbon on its own, then list them by number: <b>(2R,3S)</b>.', coach: 'Two or more chiral carbons get one letter each, with the carbon number: <b>(2R,3S)</b>. Do each center on its own. The <b>enantiomer</b> flips every letter; a <b>diastereomer</b> flips only some. In a meso compound, (2R,3S) and (2S,3R) are the same molecule.', ch: ['rp:thrL', 'rf:eryD', 'rn:tartRR', 'rf:ribD']},
-  {id: 'rsBuild', t: 'Build it from the name', card: 'chiral.cipd', beyond: 1, rule: 'Read each ★ carbon. If it does not match the name, <b>tap it</b>: one flip turns R into S.', coach: 'Exams also go the other way: they give the name, like (2R,3S), and you draw it. Read each chiral carbon in the drawing. If its letter is not the one in the name, flip it: swap its wedge and dash, or swap a Fischer row\u2019s left and right. One swap turns R into S.', ch: ['rd:butanol2/p', 'rd:alaL/f', 'rd:lactic/p', 'rd:eryD/f', 'rd:tartRR/p']},
+  {id: 'rsBuild', t: 'Build it from the name', card: 'chiral.cipd', beyond: 1, rule: 'Read each ★ carbon. If it does not match the name, <b>tap it</b>: one flip turns R into S.', coach: 'Exams also go the other way: they give the name, like (2R,3S), and you draw it. Read each chiral carbon in the drawing. If its letter is not the one in the name, flip it: swap its wedge and dash, or swap a Fischer row\u2019s left and right. One swap turns R into S.', ch: ['rd:butanol2/p', 'rd:bromobutane2/w', 'rd:alaL/f', 'rd:lactic/p', 'rd:glyD/w', 'rd:eryD/f', 'rd:tartRR/p']},
   {id: 'rsConv', t: 'Convert between drawings', card: 'chiral.cipd', beyond: 1, rule: 'Find R or S at each carbon in the question, then pick the choice that <b>matches every carbon</b>.', coach: 'Newman, wedge-and-dash and Fischer drawings can show the same molecule. The sure way to match them: work out R or S at each chiral carbon in one drawing, then in the other. Same letters = same molecule. Turning the back carbon of a Newman projection is only another conformation.', ch: ['cv:butanol2/pn', 'cv:glyD/nf', 'cv:dbbRR/np', 'cv:eryL/fn', 'cv:tartMeso/pn', 'cv:ribD/fp']},
   {id: 'ezLearn', t: 'E or Z: alkenes', card: 'chiral.ez', rule: 'On each C=C carbon, rank its two groups (atomic number; tie → go one atom out). Higher groups on the <b>same</b> side = <b>Z</b>; <b>opposite</b> sides = <b>E</b>.', coach: 'A C=C bond cannot turn, so its groups stay on one side or the other. Cis and trans only work when each carbon has an H. <b>E/Z</b> always works: on each double-bond carbon, find the higher-ranked group with the same rules as R/S. Same side = <b>Z</b> (German <i>zusammen</i>, together). Opposite = <b>E</b> (<i>entgegen</i>, opposite).', ch: ['ez:but2Z', 'ez:but2E', 'ez:pen2Z', 'ez:brbutE', 'ez:hex3E', 'ez:fumaric']},
   {id: 'ezTrap', t: 'Cis is not always Z', card: 'chiral.ez', rule: 'Rank first, then compare sides. <b>Cis/trans</b> follows the main chain; <b>E/Z</b> follows priority. An atom like Br on a C=C carbon can make a cis chain <b>E</b>.', coach: 'Cis and trans compare two matching groups, usually the main chain. When a C=C carbon also carries an atom that outranks the chain (Br, Cl), the higher group is not the chain, so a cis chain can be <b>E</b>. With four different groups and no matching pair, cis/trans has no answer at all. That is why chemists use <b>E/Z</b>: it always works.', ch: ['ez:brbutE', 'ez:brbutZ', 'ez:brmepE', 'ez:brclfZ', 'ez:brmepZ', 'ez:brclfE']},
@@ -1061,7 +1061,7 @@ const MISSIONS = [
   {id: 'rs6', t: 'Fischer Flip', beyond: 1, ch: ['rf:glyL', 'rf:serL', 'rf:cysL', 'rf:penD', 'rf:alaD', 'rf:eryL', 'rf:thrD_ose', 'rf:glcD']},
   {id: 'rs7', t: 'Newman Station', beyond: 1, ch: ['rn:butanol2s', 'rn:bromobutane2', 'rn:lacticD', 'rn:dbbMeso', 'rn:thrL', 'rn:ephedrine', 'rn:butanediolMeso']},
   {id: 'rs8', t: 'Full Names', beyond: 1, ch: ['rp:ileL', 'rp:pseudoephedrine', 'rf:galD', 'rn:tartMeso', 'rp:dbbRR', 'rf:araD', 'rn:athrL']},
-  {id: 'rs9', t: 'Blueprint Bay', beyond: 1, ch: ['rd:butanol2s/p', 'rd:glyL/f', 'rd:amphS/p', 'rd:thrL/p', 'rd:thrD_ose/f', 'rd:dbbMeso/p', 'rd:eryL/f', 'rd:serL/f']},
+  {id: 'rs9', t: 'Blueprint Bay', beyond: 1, ch: ['rd:butanol2s/p', 'rd:glyL/f', 'rd:amphS/p', 'rd:thrL/p', 'rd:thrD_ose/f', 'rd:dbbMeso/p', 'rd:eryL/f', 'rd:serL/f', 'rd:bcf/w', 'rd:cysL/w']},
   {id: 'rs10', t: 'Translator Ring', beyond: 1, ch: ['cv:butanol2s/pn', 'cv:lacticD/nf', 'cv:eryD/fn', 'cv:dbbRR/np', 'cv:thrL/pn', 'cv:butanediolMeso/np', 'cv:thrD_ose/nf', 'cv:tartRR/pn', 'cv:glcD/fp', 'cv:galD/pf']},
   {id: 'ez1', t: 'Double-Bond Dock', ch: ['ez:maleic', 'ez:leafOl', 'ez:brbutZ', 'ez:tiglic', 'ez:brmepE', 'ez:cinnE', 'ez:hex3Z', 'ez:brclfZ', 'ez:angelic', 'ez:pen2E']},
   {id: 'ez2', t: 'Mixed Signals', beyond: 1, ch: ['ez:clpenES', 'ez:clpenZR', 'ez:brbutE', 'ez:clpenER', 'ez:tiglic', 'ez:clpenZS', 'ez:angelic']},
@@ -1403,6 +1403,10 @@ function ntPair(M){ const pk = newmanPick(M); if (pk && M.cc.every(c => pk.inclu
 /* the group to follow on each carbon: the biggest one (most atoms) */
 function ntRefs(M, nd){ const g = M.g, sz = (c, k) => branchSet(g, c, k).length + (g.a[k].el === 'H' ? 0 : .5), top = (c, L) => L.slice().sort((p, q) => sz(c, q.k) - sz(c, p.k))[0].k; return [top(nd.a, nd.front), top(nd.b, nd.back)]; }
 /* a one-row Fischer projection with any group in any spot: pos = {t, b, l, r} (atoms); R/S read from 3-D (vertical back, horizontal toward you) */
+/* 🏗️ place the four groups on one carbon drawn with two plain bonds (u up, l lower left), a wedge (w, toward you) and a dash (d, away): 2-D directions, y up */
+const WP_SLOT = {u: [0, 1], l: [-0.866, -0.5], w: [0.94, -0.34], d: [0.17, -0.98]};
+function wpRS(M, c, pos){ const P = M.P.map(p => p.slice()); P[c] = [0, 0, 0];
+  Object.entries(pos).forEach(([s, k]) => { const [x, y] = WP_SLOT[s]; P[k] = s === 'w' ? [x * .6, y * .6, .8] : s === 'd' ? [x * .6, y * .6, -.8] : [x, y, 0]; }); return rsLabel(M.g, P, c); }
 function fis1RS(M, c, pos){ const P = M.P.map(p => p.slice()); P[c] = [0, 0, 0]; P[pos.t] = [0, 1, -1]; P[pos.b] = [0, -1, -1]; P[pos.l] = [-1, 0, 1]; P[pos.r] = [1, 0, 1]; return rsLabel(M.g, P, c); }
 function fis1SVG(M, c, pos, opt = {}){ const g = M.g, cx = 110, cy = 72, T = k => groupText(g, c, k), sel = opt.sel, cl = p => sel === p ? ' class="psel"' : '';
   const tb = (p, y) => atomText(cx, y, T(pos[p]), g.a[pos[p]].el, cl(p)), lt = LEFTLAB(T(pos.l)), rt = T(pos.r);
@@ -2199,7 +2203,7 @@ const rqV=c=>c.view||RQ_VIEW[c.k];
 function rqNameOf(M,c,lets){return (c.cs.length<2?'('+lets+')':rqLabel(M,c,lets))+'-'+rqName(c.a)}
 function rqSym(M,c){return c.cs.length===2&&symmetric(M)}
 function rqCanon(M,c,l){return rqSym(M,c)?[l,[...l].reverse().join('')].sort()[0]:l}
-function setupRd(c){const M=M_(c.a),vs=cvViews(M),v=vs.includes(c.v)?c.v:pick(vs.filter(x=>x!=='n'));c.view=v;paperQ(1);
+function setupRd(c){if(c.v==='w'){setupWp(c);return}const M=M_(c.a),vs=cvViews(M),v=vs.includes(c.v)?c.v:pick(vs.filter(x=>x!=='n'));c.view=v;paperQ(1);
  if(v==='f'&&M.cc.length===1){c.fd=fischerData(M);setupSw(c,M);return}
  if(v==='p'){c.lay=rqLayout(M,pick(['wedge','dash','page']));c.rot=pick(ROTS);c.cs=M.cc.filter(x=>c.lay.wd[x])}
  else{c.fd=fischerData(M);c.cs=c.fd.rows.filter(r=>!r.flat).map(r=>r.c)}
@@ -2226,11 +2230,11 @@ function rdDone(c){if(c.phase!=='go')return;const M=M_(c.a),cur=rdCur(M,c);
  else if(many&&bad.length===c.cs.length){slip='rd-ena';msg=`Every carbon is the wrong way now: this drawing is the <b>enantiomer</b>, ${esc(rqNameOf(M,c,cur))}. Read each carbon again.`}
  else{slip='rd-left';msg=`${bad.map(nm).join(' and ')} ${bad.length>1?'are':'is'} drawn as <b>${bad.map(x=>cur[c.cs.indexOf(x)]).join(', ')}</b>, but the name says <b>${bad.map(x=>rqLet(M,x)).join(', ')}</b>. Rank the groups, find group 4, read 1 → 2 → 3 (flip if 4 points at you), then tap ${bad.length>1?'those carbons':'it'} to flip.`}
  if(slip!=='rd-none'){c.badm={};bad.forEach(x=>{c.badm[x]='#e05a50'});rdDraw(c);msg+=' (circled)'}miss(slip,'🔎 '+msg);revealFb()}
-function rdHint(c){if(c.sw)return swHint(c);const M=M_(c.a),cur=rdCur(M,c),bad=c.cs.filter((x,i)=>cur[i]!==c.right[i]);
+function rdHint(c){if(c.wp)return wpHint(c);if(c.sw)return swHint(c);const M=M_(c.a),cur=rdCur(M,c),bad=c.cs.filter((x,i)=>cur[i]!==c.right[i]);
  if(S.hintN===1)return `Do one carbon at a time: rank its four groups, find group 4 (${c.view==='p'?'dash = in back, wedge = toward you':'a horizontal line comes toward you'}), and read 1 → 2 → 3. If its letter is not the one in the name, tap it: one flip turns R into S.`;
  if(!bad.length)return 'Every carbon already matches the name: press <b>Done</b>.';
  const x=bad[0];return `${c.cs.length>1?'<b>C'+c.locs[x]+'</b>':c.view==='p'?'The ★ carbon':'The chiral carbon'} is drawn the wrong way: it reads <b>${cur[c.cs.indexOf(x)]}</b> but the name says <b>${rqLet(M,x)}</b>. Tap it.`}
-function rdShow(c){if(c.k!=='rd')return false;if(c.sw)return swShow(c);c.badm=null;c.fl={};c.phase='picked';rdDraw(c,1);$('answers').innerHTML='';finishCh(`This drawing is <b>${esc(c.target)}</b>.<br>${rqWhy(c)}`,true);return true}
+function rdShow(c){if(c.k!=='rd')return false;if(c.wp)return wpShow(c);if(c.sw)return swShow(c);c.badm=null;c.fl={};c.phase='picked';rdDraw(c,1);$('answers').innerHTML='';finishCh(`This drawing is <b>${esc(c.target)}</b>.<br>${rqWhy(c)}`,true);return true}
 const CV_NAME={n:'Newman projection',p:'wedge-and-dash drawing',f:'Fischer projection'};
 const CV_HOW='The sure way: find R or S at each chiral carbon in the question drawing, then in each choice. Two drawings show the same molecule when every chiral carbon matches. Turning a drawing in the page, or turning the back carbon of a Newman projection (another conformation), never changes it.';
 function setupCv(c){const M=M_(c.a),vs=cvViews(M),pairs=['np','nf','pn','fn','fp','pf'].filter(d=>vs.includes(d[0])&&vs.includes(d[1]));const d=pairs.includes(c.v)?c.v:pick(pairs);c.from=d[0];c.to=d[1];paperQ(1);
@@ -2396,6 +2400,45 @@ function setupSw(c,M){const r=c.fd.rows.find(q=>!q.flat),c0=r.c;c.sw=1;c.c0=c0;c
 function swDraw(c,done){const M=M_(c.a);$('paperBig').innerHTML=figure(fis1SVG(M,c.c0,c.pos,{tap:!done,sel:done?null:c.sel,label:'Fischer projection of '+rqName(c.a)+' to fix'}),done?'':`Swaps so far: <b>${c.nsw}</b>${c.sel?' · now tap the group to swap with':''}`);
  $('paperBig').querySelectorAll('.ptap[data-p]').forEach(t=>{t.onclick=()=>swTap(c,t.dataset.p);t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();swTap(c,t.dataset.p,1)}}})}
 function swTap(c,p,kb){if(c.phase!=='go')return;if(!c.sel)c.sel=p;else if(c.sel===p)c.sel=null;else{const t=c.pos[c.sel];c.pos[c.sel]=c.pos[p];c.pos[p]=t;c.sel=null;c.nsw++}swDraw(c);const e=kb&&$('paperBig').querySelector(`.ptap[data-p="${p}"]`);if(e)e.focus()}
+/* 🏗️ rd:…/w: an empty wedge-and-dash carbon; place all four groups so the drawing matches the name */
+const WP_NAME={u:'top bond (in the page)',l:'lower-left bond (in the page)',w:'wedge (toward you)',d:'dash (away from you)'};
+function wpTarget(M,id,L){const n=MOL[id].name;return /^\((R|S)\)-/.test(n)?n.replace(/^\((R|S)\)-/,`(${L})-`):`the (${L}) form of ${n.replace(/^[DL]-/,'')}`}
+function setupWp(c){const M=M_(c.a),c0=M.cc[0];c.wp=1;c.c0=c0;c.cs=[c0];c.locs={};c.right=pick(['R','S']);c.target=wpTarget(M,c.a,c.right);c.pos={};c.selG=null;c.selS=null;paperQ(1);
+ c.grp=shuf(adj(M.g)[c0].map(e=>e.k));
+ $('task').innerHTML=`Draw <b>${esc(c.target)}</b>: put each group on a bond.<small>tap a group, then a bond (or a bond, then a group) · the wedge comes toward you, the dash goes away · then check</small>`;
+ wpDraw(c);wpPaint(c)}
+function wpSVG(M,c0,pos,o={}){const cx=150,cy=96,R=54,T=k=>groupText(M.g,c0,k),parts=[],top=[];
+ Object.entries(WP_SLOT).forEach(([sl,[x,y]])=>{const ex=cx+x*R,ey=cy-y*R,bx=cx+x*13,by=cy-y*13;
+  if(sl==='w'){const nx=-y,ny=-x,W=6.5;parts.push(`<path class="pw" d="M${bx.toFixed(1)} ${by.toFixed(1)}L${(ex+nx*W).toFixed(1)} ${(ey+ny*W).toFixed(1)}L${(ex-nx*W).toFixed(1)} ${(ey-ny*W).toFixed(1)}Z"/>`)}
+  else if(sl==='d'){const nx=-y,ny=-x;let d='';for(let t=1;t<=6;t++){const u=t/6.4,qx=bx+(ex-bx)*u,qy=by+(ey-by)*u,hw=6.5*u;d+=`M${(qx+nx*hw).toFixed(1)} ${(qy+ny*hw).toFixed(1)}L${(qx-nx*hw).toFixed(1)} ${(qy-ny*hw).toFixed(1)}`}parts.push(`<path class="pd" d="${d}"/>`)}
+  else parts.push(`<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`);
+  const k=pos[sl],lx=cx+x*(R+19),ly=cy-y*(R+17);
+  if(k!=null){const left=x<-.3,t=left?LEFTLAB(T(k)):T(k),el=M.g.a[k].el,sp=atomSpan(t,el),ax=left?lx+10-sp[1]:x>.3?lx-10+sp[0]:lx-(sp[1]-sp[0])/2;top.push(atomText(ax,ly+5.5,t,el,o.sel===sl?' class="psel"':''))}
+  if(o.tap)top.push(`<circle class="ptap${o.sel===sl?' on':''}" data-s="${sl}" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="21" tabindex="0" role="button" aria-label="${WP_NAME[sl]}: ${k!=null?T(k):'empty'}"></circle>`+(k==null?`<text class="wpq" x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}">?</text>`:''))});
+ const desc=`Wedge-and-dash drawing of one carbon. `+Object.keys(WP_SLOT).map(sl=>`${WP_NAME[sl]}: ${pos[sl]!=null?T(pos[sl]):'empty'}`).join('. ')+'.';
+ return `<svg class="paper wp" viewBox="0 0 300 192" width="300" height="192" role="${o.tap?'group':'img'}" aria-label="${(o.label?o.label+': ':'')+desc}">${parts.join('')}<text class="wpc" x="${cx}" y="${cy+5.5}">C</text>${top.join('')}</svg>`}
+function wpDraw(c,done){const M=M_(c.a),n=Object.keys(c.pos).length;
+ $('paperBig').innerHTML=figure(wpSVG(M,c.c0,c.pos,{tap:!done,sel:done?null:c.selS,label:'Drawing of '+c.target}),done?'':`${n} of 4 placed`);
+ $('paperBig').querySelectorAll('.ptap[data-s]').forEach(t=>{t.onclick=()=>wpTapS(c,t.dataset.s);t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();wpTapS(c,t.dataset.s,1)}}})}
+function wpPaint(c){const M=M_(c.a),placed=new Set(Object.values(c.pos)),full=placed.size===4;
+ $('answers').innerHTML=`<div class="opts wpchips">${c.grp.map(k=>`<button type="button" class="opt wpg${c.selG===k?' on':''}${placed.has(k)?' used':''}" data-k="${k}" aria-pressed="${c.selG===k}">${esc(groupText(M.g,c.c0,k))}${placed.has(k)?' <small>✓</small>':''}</button>`).join('')}</div><div class="actions"><button type="button" class="btn dd-btn" id="doneBtn"${full?'':' disabled'}>Check my drawing</button><button type="button" class="dd-btn-quiet" id="rdReset">↺ Start over</button></div>`;
+ $('answers').querySelectorAll('.wpg').forEach(b=>b.onclick=()=>wpTapG(c,+b.dataset.k));$('doneBtn').onclick=()=>wpDone(c);$('rdReset').onclick=()=>{if(c.phase!=='go')return;c.pos={};c.selG=c.selS=null;wpDraw(c);wpPaint(c)}}
+function wpPlace(c){const k=c.selG,sl=c.selS;c.selG=c.selS=null;const from=Object.keys(c.pos).find(q=>c.pos[q]===k),was=c.pos[sl];c.pos[sl]=k;if(from&&from!==sl){if(was!=null)c.pos[from]=was;else delete c.pos[from]}}
+function wpTapS(c,sl,kb){if(c.phase!=='go')return;c.selS=c.selS===sl?null:sl;if(c.selG!=null&&c.selS)wpPlace(c);wpDraw(c);wpPaint(c);const e=kb&&$('paperBig').querySelector(`.ptap[data-s="${sl}"]`);if(e)e.focus()}
+function wpTapG(c,k){if(c.phase!=='go')return;c.selG=c.selG===k?null:k;if(c.selG!=null&&c.selS)wpPlace(c);wpDraw(c);wpPaint(c)}
+const wpRanks=(M,c0)=>cipOrder(M.g,c0).map((k,i)=>`${i+1} = ${groupText(M.g,c0,k)}`).join(', ');
+function wpRead(M,c0,pos){const o=cipOrder(M.g,c0),four=Object.keys(pos).find(q=>pos[q]===o[3]),L=wpRS(M,c0,pos);
+ return four==='d'?`group 4 (${groupText(M.g,c0,o[3])}) is on the dash, so read 1 → 2 → 3 as drawn: ${L==='R'?'clockwise = R':'counterclockwise = S'}`
+  :four==='w'?`group 4 (${groupText(M.g,c0,o[3])}) is on the wedge, toward you, so 1 → 2 → 3 as drawn reads backward: it looks ${L==='R'?'counterclockwise (S), so it is R':'clockwise (R), so it is S'}`
+  :`group 4 (${groupText(M.g,c0,o[3])}) is in the page; swap it with the dash group in your head, read 1 → 2 → 3, then flip the letter: ${L}`}
+function wpDone(c){if(c.phase!=='go')return;const M=M_(c.a);if(Object.keys(c.pos).length<4)return;const L=wpRS(M,c.c0,c.pos);
+ if(L===c.right){scoreUp();J.rs=(J.rs||0)+1;saveJ();badgeCheck();c.phase='picked';c.selS=c.selG=null;wpDraw(c,1);$('answers').innerHTML='';finishCh(`Right: this is <b>${esc(c.target)}</b>. Ranks: ${wpRanks(M,c.c0)}; ${wpRead(M,c.c0,c.pos)}.`);return}
+ miss('rd-place',`🔎 This drawing is <b>${L}</b>, but the name says <b>${c.right}</b>. Ranks: ${wpRanks(M,c.c0)}; ${wpRead(M,c.c0,c.pos)}. Swap any two groups to change the letter.`);revealFb()}
+function wpHint(c){const M=M_(c.a),o=cipOrder(M.g,c.c0);if(S.hintN===1)return `Rank the four groups first (${wpRanks(M,c.c0)}). Put group 4 on the <b>dash</b>, away from you.`;
+ return `With ${esc(groupText(M.g,c.c0,o[3]))} on the dash, place 1 → 2 → 3 on the other three bonds going <b>${c.right==='R'?'clockwise':'counterclockwise'}</b> for ${c.right}.`}
+function wpShow(c){const M=M_(c.a),o=cipOrder(M.g,c.c0),order=['u','w','l'];let pos=null;
+ for(const rot of [0,1,2]){const p={d:o[3]};order.forEach((sl,i)=>{p[sl]=o[(i+rot)%3]});if(wpRS(M,c.c0,p)===c.right){pos=p;break}const q={d:o[3]};order.forEach((sl,i)=>{q[sl]=o[(3-i+rot)%3]});if(wpRS(M,c.c0,q)===c.right){pos=q;break}}
+ c.pos=pos;c.selG=c.selS=null;c.phase='picked';wpDraw(c,1);$('answers').innerHTML='';finishCh(`One way to draw <b>${esc(c.target)}</b>: ranks ${wpRanks(M,c.c0)}; ${wpRead(M,c.c0,pos)}. Any drawing an even number of swaps from this one is the same molecule.`,true);return true}
 function swRanks(M,c0){return cipOrder(M.g,c0).map((k,i)=>`${i+1} = ${groupText(M.g,c0,k)}`).join(', ')}
 function swDone(c){if(c.phase!=='go')return;const M=M_(c.a),L=fis1RS(M,c.c0,c.pos);
  if(L===c.right){scoreUp();J.rs=(J.rs||0)+1;saveJ();badgeCheck();c.phase='picked';c.sel=null;swDraw(c,1);$('answers').innerHTML='';finishCh(`Right: this is <b>${esc(c.target)}</b>. You made ${c.nsw} swap${c.nsw===1?'':'s'}, an odd number: the drawing started as ${rqFlipL(c.right)}, and every swap changes the letter. (${swRanks(M,c.c0)}.)`);return}
