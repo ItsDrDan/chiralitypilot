@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {WP_SLOT,wpRS,newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
+const K = new Function(core + '\nreturn {chLock,WP_SLOT,wpRS,newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -409,8 +409,16 @@ console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/tran
   T.forEach(([id, x, y]) => { const e = [K.chStrain(id, false), K.chStrain(id, true)].sort((p, q) => p - q), w = [x, y].sort((p, q) => p - q); if (!ok(e[0] === w[0] && e[1] === w[1])) bad(`${id}: chair strains ${e}, textbook ${w}`); });
   if (!ok([false, true].some(f => Object.values(K.chPos('mentholCh', f)).every(p => p === 'eq')))) bad('menthol: one chair must have all three groups equatorial');
   if (!ok([false, true].some(f => K.chPos('tbuMe', f)[1] === 'eq' && K.chStrain('tbuMe', f) === 7.6))) bad('tbuMe: best chair = tert-butyl equatorial, methyl axial');
-  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build', 'read'].includes(c.v))) bad(`${t}: ${s} unknown question`);
-    if (!ok(!!l.beyond)) bad(`${t}: ${s} chairs are for organic majors only`); if ((c.v === 'cis' || c.v === 'same') && !ok(Object.keys((K.CHAIRS[c.a] || {sub: {}}).sub).length === 2)) bad(`${t}: ${s} needs two groups`); }); }
+  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build', 'read', 'lock'].includes(c.v))) bad(`${t}: ${s} unknown question`);
+    if (!ok(!!l.beyond)) bad(`${t}: ${s} chairs are for organic majors only`); if (c.v === 'lock') { const C = K.CHAIRS[c.a], ns = Object.keys(C.sub), L = K.chLock(c.a);
+      /* independent: in each chair exactly one group is axial; the decider has the larger textbook strain; the chair with it equatorial is lower in energy */
+      if (!ok(ns.length === 2 && [false, true].every(f => ns.filter(n => K.chPos(c.a, f)[n] === 'ax').length === 1))) bad(`${t}: ${s} lock needs one axial group in each chair`);
+      else { const big = K.CH_A[C.sub[ns[0]][0]] > K.CH_A[C.sub[ns[1]][0]] ? ns[0] : ns[1], fb = [false, true].find(f => K.chPos(c.a, f)[big] === 'eq'), fo = !fb;
+        if (!ok(!!L && L.dec === big && L.flip === fb)) bad(`${t}: ${s} decider ${L && L.dec} vs ${big}`);
+        if (!ok(K.chStrain(c.a, fb) < K.chStrain(c.a, fo))) bad(`${t}: ${s} locked chair is not the lower one`);
+        if (!ok(K.chPos(c.a, fb)[ns.find(n => n !== big)] === 'ax')) bad(`${t}: ${s} other group not axial in the best chair`);
+        if (!ok(C.sub[ns[0]][0] !== C.sub[ns[1]][0])) bad(`${t}: ${s} lock needs two different groups`); } }
+    if ((c.v === 'cis' || c.v === 'same') && !ok(Object.keys((K.CHAIRS[c.a] || {sub: {}}).sub).length === 2)) bad(`${t}: ${s} needs two groups`); }); }
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);
