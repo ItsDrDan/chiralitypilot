@@ -22,7 +22,7 @@ const fs = require('fs'), path = require('path');
 const file = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const src = fs.readFileSync(file, 'utf8');
 const core = src.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const K = new Function(core + '\nreturn {chLock,WP_SLOT,wpRS,newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
+const K = new Function(core + '\nreturn {chLock,chRS,flatRS,chRSWhy,chairMol,chairP,flatP,CH_SMI,WP_SLOT,wpRS,newmanStrainParts,plotChoices,paperLayout,fischerData,haworthData,fischerSVG,haworthSVG,paperDesc,flipPairCore:null,branchSet,ringOfEdge,epiInfo,sugarRing,FMOPS,fmApply,fmSame,fmCross,swapGroups,POLQ,polAnswer,MOL,LEARN,MISSIONS,RELS,parseSmiles,adj,chiralCenters,carbonCheck,embed,rsLabel,cipOrder,cipCompare,fischerDL,groupText,formula,constKey,mol,relation,parseCh,symmetric,fitRotation,matVec,V,triple,paperAs3D,fischerRowRS,rsLocs,rsName,newmanPick,newmanData,newmanAs3D,newmanSVG,rqLayout,paperRule,newmanVariant,cvViews,symmetric,zigLayout,poseOf,bestTurn,qTurn,newmanTurn,newmanDih,newmanStrain,ntPair,ntRefs,fis1RS,dih3,ntWant,ntDihNow,ntOkAt,ezDesc,ezBonds,ezLabel,ezTop,CHAIRS,CH_A,chair3D,chPos,chStrain,chRel,chIso,chairSVG,flatRingSVG,chPuck,chairBlend};')();
 let fails = 0, checks = 0; const bad = m => { fails++; console.log('  ✗ ' + m); }, ok = c => { checks++; return c; };
 const t0 = Date.now();
 
@@ -412,7 +412,7 @@ console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/tran
   T.forEach(([id, x, y]) => { const e = [K.chStrain(id, false), K.chStrain(id, true)].sort((p, q) => p - q), w = [x, y].sort((p, q) => p - q); if (!ok(e[0] === w[0] && e[1] === w[1])) bad(`${id}: chair strains ${e}, textbook ${w}`); });
   if (!ok([false, true].some(f => Object.values(K.chPos('mentholCh', f)).every(p => p === 'eq')))) bad('menthol: one chair must have all three groups equatorial');
   if (!ok([false, true].some(f => K.chPos('tbuMe', f)[1] === 'eq' && K.chStrain('tbuMe', f) === 7.6))) bad('tbuMe: best chair = tert-butyl equatorial, methyl axial');
-  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build', 'read', 'lock'].includes(c.v))) bad(`${t}: ${s} unknown question`);
+  chChecks.forEach(([t, s, c, l]) => { if (!ok(!!K.CHAIRS[c.a])) bad(`${t}: ${s} unknown chair`); if (!ok(['ax', 'flip', 'cis', 'stab', 'same', 'build', 'read', 'lock', 'rs', 'rsflip'].includes(c.v))) bad(`${t}: ${s} unknown question`);
     if (!ok(!!l.beyond)) bad(`${t}: ${s} chairs are for organic majors only`); if (c.v === 'lock') { const C = K.CHAIRS[c.a], ns = Object.keys(C.sub), L = K.chLock(c.a);
       /* independent: in each chair exactly one group is axial; the decider has the larger textbook strain; the chair with it equatorial is lower in energy */
       if (!ok(ns.length === 2 && [false, true].every(f => ns.filter(n => K.chPos(c.a, f)[n] === 'ax').length === 1))) bad(`${t}: ${s} lock needs one axial group in each chair`);
@@ -422,6 +422,30 @@ console.log('21. Chairs (organic majors): 3-D chair, ring flip, strain, cis/tran
         if (!ok(K.chPos(c.a, fb)[ns.find(n => n !== big)] === 'ax')) bad(`${t}: ${s} other group not axial in the best chair`);
         if (!ok(C.sub[ns[0]][0] !== C.sub[ns[1]][0])) bad(`${t}: ${s} lock needs two different groups`); } }
     if ((c.v === 'cis' || c.v === 'same') && !ok(Object.keys((K.CHAIRS[c.a] || {sub: {}}).sub).length === 2)) bad(`${t}: ${s} needs two groups`); }); }
+
+console.log('22. R/S at ring carbons of chairs: 3-D chair = flipped chair = flat drawing = the student method');
+{ const mir = sub => Object.fromEntries(Object.entries(sub).map(([n, [t, f]]) => [n, [t, f === 'u' ? 'd' : 'u']])), J = o => JSON.stringify(o);
+  for (const [id, C] of Object.entries(K.CHAIRS)){
+    for (const sub of [C.sub, mir(C.sub)]){ const a = K.chRS(id, false, sub), b = K.chRS(id, true, sub), f = K.flatRS(id, sub);
+      if (!ok(J(a) === J(b))) bad(`${id}: a ring flip changed R/S (${J(a)} → ${J(b)})`);
+      if (!ok(J(a) === J(f))) bad(`${id}: the flat drawing is not the same molecule as the chair (${J(a)} vs ${J(f)})`);
+      /* student method, done independently: on the flat ring seen from above, the turn 1 → 2 → 3 in the page (2-D), flipped when H points up */
+      const m = K.chairMol(id, sub), P = K.flatP(m);
+      Object.keys(a).forEach(n => { const r = m.ring[n - 1], o = K.cipOrder(m.g, r), v = i => [P[o[i]][0] - P[r][0], P[o[i]][1] - P[r][1]];
+        const ang = i => Math.atan2(v(i)[1], v(i)[0]), d = (x, y) => { let t = ang(y) - ang(x); while (t <= -Math.PI) t += 2 * Math.PI; while (t > Math.PI) t -= 2 * Math.PI; return t; };
+        const turn = d(0, 1) + d(1, 2) + d(2, 0), cw = turn < 0, Hup = P[o[3]][2] > 0, lab = (cw !== Hup) ? 'R' : 'S';
+        if (!ok(lab === a[n])) bad(`${id} C${n}: the flat-drawing method gives ${lab}, the chair ${a[n]}`);
+        if (!ok(m.g.a[o[3]].el === 'H')) bad(`${id} C${n}: priority 4 should be H`);
+        const w = K.chRSWhy(id, +n, sub); if (!ok(w.lab === a[n] && w.Hback === !Hup && w.above === (cw ? 'clockwise' : 'counterclockwise'))) bad(`${id} C${n}: the worked answer disagrees (${J(w)})`); }); }
+    const a = K.chRS(id, false), b = K.chRS(id, false, mir(C.sub));
+    Object.keys(a).forEach(n => { if (!ok(a[n] !== b[n])) bad(`${id} C${n}: the mirror image kept ${a[n]}`); });
+    if (C.rs){ const want = C.rs.split(',').map(x => [x.slice(0, -1), x.slice(-1)]); if (!ok(J(Object.fromEntries(want)) === J(a))) bad(`${id}: should be (${C.rs}), the chair gives ${J(a)}`); } }
+  /* textbook facts: identical groups, 1,2 and 1,3: cis = (R,S) meso, trans = (R,R) or (S,S); 1,4 has no chiral carbon */
+  [['cis12', 1], ['cis13', 1], ['trans12', 0], ['trans13', 0]].forEach(([id, diff]) => { const v = Object.values(K.chRS(id, false)); if (!ok(v.length === 2 && (v[0] !== v[1]) === !!diff)) bad(`${id}: labels ${J(v)}`); });
+  ['cis14', 'trans14', 'mecy', 'tbuMe', 'phCl'].forEach(id => { if (!ok(!Object.keys(K.chRS(id, false)).length)) bad(`${id}: should have no chiral ring carbon`); });
+  /* every R/S chair question has a chiral ring carbon to star */
+  [...K.LEARN, ...K.MISSIONS].forEach(l => (l.ch || []).filter(x => /^ch:.*\/(rs|rsflip)$/.test(x)).forEach(x => { const id = x.split(':')[1].split('/')[0]; if (!ok(Object.keys(K.chRS(id, false)).length > 0)) bad(`${l.id}: ${x} has no chiral ring carbon`); if (!ok(!!l.beyond)) bad(`${l.id}: ${x} is for organic majors only`); }));
+}
 
 console.log(`\n${checks} checks, ${fails} failed · ${Object.keys(K.MOL).length} molecules · ${Date.now() - t0} ms`);
 process.exit(fails ? 1 : 0);
