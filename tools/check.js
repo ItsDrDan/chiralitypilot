@@ -436,7 +436,10 @@ console.log('22. R/S at ring carbons of chairs: 3-D chair = flipped chair = flat
         const turn = d(0, 1) + d(1, 2) + d(2, 0), cw = turn < 0, Hup = P[o[3]][2] > 0, lab = (cw !== Hup) ? 'R' : 'S';
         if (!ok(lab === a[n])) bad(`${id} C${n}: the flat-drawing method gives ${lab}, the chair ${a[n]}`);
         if (!ok(m.g.a[o[3]].el === 'H')) bad(`${id} C${n}: priority 4 should be H`);
-        const w = K.chRSWhy(id, +n, sub); if (!ok(w.lab === a[n] && w.Hback === !Hup && w.above === (cw ? 'clockwise' : 'counterclockwise'))) bad(`${id} C${n}: the worked answer disagrees (${J(w)})`); }); }
+        const w = K.chRSWhy(id, +n, sub); if (!ok(w.lab === a[n] && w.Hback === !Hup && w.above === (cw ? 'clockwise' : 'counterclockwise'))) bad(`${id} C${n}: the worked answer disagrees (${J(w)})`);
+        /* the tie sentence names the ring carbon the ranking puts first */
+        { const rw = w.order.find(x => /^C\d$/.test(x)); if (!ok(w.sphere >= 2 && new RegExp('\\b' + rw + '\\b').test(w.tie) && (w.sphere === 2 ? new RegExp(rw + ' beats').test(w.tie) : new RegExp('So ' + rw + ' wins|\\(' + rw + '\\)').test(w.tie)))) bad(`${id} C${n}: the tie sentence does not match the ranking (${w.tie})`);
+          if (process.env.SHOWTIE) console.log(`${id} C${n} [sphere ${w.sphere}] ${w.order.join(' > ')} :: ${w.tie}`); } }); }
     const a = K.chRS(id, false), b = K.chRS(id, false, mir(C.sub));
     Object.keys(a).forEach(n => { if (!ok(a[n] !== b[n])) bad(`${id} C${n}: the mirror image kept ${a[n]}`); });
     if (C.rs){ const want = C.rs.split(',').map(x => [x.slice(0, -1), x.slice(-1)]); if (!ok(J(Object.fromEntries(want)) === J(a))) bad(`${id}: should be (${C.rs}), the chair gives ${J(a)}`); } }
