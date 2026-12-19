@@ -315,7 +315,7 @@ svg.fischer text{font-size:15px}
 body.deskplay .popts-fx{grid-template-columns:1fr 1fr}body.deskplay .popts-fx .popt svg.fischer{max-height:none;width:100%}body.deskplay .popts-fx .popt{padding:4px}
 body.deskplay .popts-hw{grid-template-columns:1fr 1fr}body.deskplay .popts-hw .popt svg.haworth{width:100%}
 .paperbig svg.fischer,.paperbig svg.haworth{max-height:46vh;width:auto;max-width:100%}
-svg.paper circle.pm{fill:none;stroke-width:3}
+svg.paper circle.pm{stroke:none}
 svg.paper .ptap{fill:#d09a0012;cursor:pointer;stroke:#d09a0055;stroke-width:1.2;stroke-dasharray:3 3;outline:none}
 svg.paper .ptap:focus-visible{fill:#f7c96833;stroke:#d09a00;stroke-width:2}
 @media(hover:hover){svg.paper .ptap:hover{fill:#f7c96833;stroke:#d09a00;stroke-width:2}}
@@ -1207,7 +1207,7 @@ function paperSVG(M, lay, opt = {}){ const g = M.g, L = adj(g), U = 34, rot = op
         if (!best || d > best.d) best = {d, px, py}; } }
     placed.push([best.px, best.py]); return `<circle class="plocd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6"/><line class="plocl" x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + (best.px - x) * .55).toFixed(1)}" y2="${(y + (best.py - y) * .55).toFixed(1)}"/><text class="ploc" x="${best.px.toFixed(1)}" y="${(best.py + 4).toFixed(1)}">${opt.locs[k0]}</text>`; };
   lay.ids.forEach(k => { const [x, y] = at(k);
-    if (opt.mark && opt.mark[k] && !lab[k]) top.push(`<circle class="pm" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" stroke="${opt.mark[k]}"/>`);
+    if (opt.mark && opt.mark[k] && !lab[k]) top.push(`<circle class="pm" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" style="fill:${opt.mark[k]}"/>`);
     if ((opt.stars && opt.stars[k]) || (opt.locs && opt.locs[k])){ const as = L[k].filter(e => lay.idx.has(e.k)).map(e => { const q = at(e.k); return Math.atan2(q[1] - y, q[0] - x); }).sort((p, q) => p - q); let ga = -Math.PI / 4;
       if (as.length){ let best = -1; as.forEach((a, n) => { const b = n + 1 < as.length ? as[n + 1] : as[0] + 2 * Math.PI; if (b - a > best){ best = b - a; ga = (a + b) / 2; } }); }
       top.push(opt.stars && opt.stars[k] ? `<text class="pstar" x="${(x + Math.cos(ga) * 15).toFixed(1)}" y="${(y + Math.sin(ga) * 15 + 7).toFixed(1)}">★</text>` : locAt(x, y, as)); }
